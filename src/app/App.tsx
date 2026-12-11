@@ -74,6 +74,21 @@ const SuperAdminBillingPage = React.lazy(() =>
 const SuperAdminPlatformPage = React.lazy(() =>
   import('@/features/saas/SuperAdminPages').then((m) => ({ default: m.SuperAdminPlatformPage })),
 );
+const ClubOnboardingPage = React.lazy(() =>
+  import('@/features/saas/ClubOnboardingPage').then((m) => ({ default: m.ClubOnboardingPage })),
+);
+const MyChallengesPage = React.lazy(() =>
+  import('@/features/account/AccountSubPages').then((m) => ({ default: m.MyChallengesPage })),
+);
+const MyOffersPage = React.lazy(() =>
+  import('@/features/account/AccountSubPages').then((m) => ({ default: m.MyOffersPage })),
+);
+const MyPaymentsPage = React.lazy(() =>
+  import('@/features/account/AccountSubPages').then((m) => ({ default: m.MyPaymentsPage })),
+);
+const AccountSettingsPage = React.lazy(() =>
+  import('@/features/account/AccountSubPages').then((m) => ({ default: m.AccountSettingsPage })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -109,6 +124,7 @@ export function App() {
                     <Route path="/services" element={<ServicesPage />} />
                     <Route path="/stories" element={<ResultStoriesPage />} />
                     <Route path="/book-trial" element={<BookTrialPage />} />
+                    <Route path="/onboard-club" element={<ClubOnboardingPage />} />
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegisterPage />} />
                   </Route>
@@ -119,6 +135,10 @@ export function App() {
                       <Route path="/account/profile" element={<ProfilePage />} />
                       <Route path="/account/privacy" element={<PrivacyConsentPage />} />
                       <Route path="/account/support" element={<SupportPage />} />
+                      <Route path="/account/challenges" element={<MyChallengesPage />} />
+                      <Route path="/account/offers" element={<MyOffersPage />} />
+                      <Route path="/account/payments" element={<MyPaymentsPage />} />
+                      <Route path="/account/settings" element={<AccountSettingsPage />} />
                     </Route>
                   </Route>
 

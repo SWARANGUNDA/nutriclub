@@ -352,6 +352,30 @@ export const p4Service = {
     return { customersUsed, customerLimit: plan.customerLimit, usagePct, warningLevel };
   },
 
+  async getClubEntitlements(clubId: string): Promise<{
+    planName: string;
+    subscriptionStatus: SaasSubscription['status'];
+    entitlements: SaasPlan['entitlements'];
+  }> {
+    const store = getP4Store();
+    const sub = store.subscriptions.find((s) => s.clubId === clubId);
+    const plan = store.plans.find((p) => p.id === sub?.planId) ?? store.plans[0]!;
+    const activeOk = !sub || sub.status === 'active' || sub.status === 'trial' || sub.status === 'grace_period';
+    return {
+      planName: plan.name,
+      subscriptionStatus: sub?.status ?? 'trial',
+      entitlements: activeOk
+        ? plan.entitlements
+        : {
+            aiExplanations: false,
+            coachManagement: false,
+            communityTools: false,
+            customBranding: false,
+            businessAnalytics: false,
+          },
+    };
+  },
+
   async getPlatformAnalytics(role: Exclude<AppRole, 'public'>): Promise<PlatformAnalytics> {
     assertSuperAdmin(role);
     const db = getSyntheticDb();

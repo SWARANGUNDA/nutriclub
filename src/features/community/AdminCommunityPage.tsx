@@ -3,12 +3,14 @@ import * as Tabs from '@radix-ui/react-tabs';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Share2, X } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
+import { p1Service } from '@/services/p1/p1Service';
 import { p3Service } from '@/services/p3/p3Service';
 import { formatShortDate } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input, Label } from '@/components/ui/FormControls';
+import { QrCodeCard } from '@/components/shared/QrCodeCard';
 import { useToast } from '@/components/shared/ToastProvider';
 
 export function AdminCommunityPage() {
@@ -37,6 +39,12 @@ export function AdminCommunityPage() {
   const leadsQuery = useQuery({
     queryKey: ['admin-leads', clubId],
     queryFn: () => p3Service.listLeads(clubId, 'club_admin'),
+    enabled: Boolean(clubId),
+  });
+
+  const coachesQuery = useQuery({
+    queryKey: ['admin-coaches', clubId],
+    queryFn: () => p1Service.listCoaches(clubId, 'club_admin'),
     enabled: Boolean(clubId),
   });
 
@@ -105,6 +113,15 @@ export function AdminCommunityPage() {
     },
   });
 
+  const assignCoachMutation = useMutation({
+    mutationFn: ({ leadId, coachId }: { leadId: string; coachId: string | null }) =>
+      p3Service.assignLeadCoach(clubId, 'club_admin', leadId, coachId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-leads', clubId] });
+      toast({ title: 'Lead coach assignment updated', variant: 'success' });
+    },
+  });
+
   if (!session) return null;
 
   return (
@@ -112,7 +129,7 @@ export function AdminCommunityPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Community, Campaigns &amp; Lead CRM</h1>
         <p className="text-sm text-ink-muted">
-          Manage dashboard carousel offers &amp; challenges, moderate Result Stories, and convert trial leads.
+          Manage dashboard carousel offers &amp; challenges, moderate Result Stories, QR referral cards, and trial leads.
         </p>
       </div>
 
@@ -121,12 +138,12 @@ export function AdminCommunityPage() {
           {[
             { value: 'campaigns', label: 'Offers & Challenges' },
             { value: 'stories', label: 'Story Moderation' },
-            { value: 'leads', label: 'Leads CRM & Referrals' },
+            { value: 'leads', label: 'Leads CRM & QR Referrals' },
           ].map((tab) => (
             <Tabs.Trigger
               key={tab.value}
               value={tab.value}
-              className="rounded-md px-3 py-1.5 text-sm font-medium text-ink-muted data-[state=active]:bg-brand-primary data-[state=active]:text-white"
+              className="rounded-xl px-3.5 py-1.5 text-sm font-medium text-ink-muted data-[state=active]:bg-[#153F32] data-[state=active]:text-white"
             >
               {tab.label}
             </Tabs.Trigger>
@@ -204,7 +221,7 @@ export function AdminCommunityPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               {(storiesQuery.data ?? []).map((s) => (
-                <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-canvas p-3 text-xs">
+                <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-canvas p-3 text-xs">
                   <div className="max-w-xl">
                     <p className="font-semibold text-ink">
                       {s.title} <span className="font-normal text-ink-muted">by {s.authorDisplayName}</span>
@@ -245,7 +262,7 @@ export function AdminCommunityPage() {
             </CardHeader>
             <CardContent className="space-y-2.5 text-xs">
               {(leadsQuery.data ?? []).map((lead) => (
-                <div key={lead.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-canvas p-3">
+                <div key={lead.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-canvas p-3">
                   <div>
                     <p className="font-semibold text-ink">
                       {lead.fullName} ({lead.phone})
@@ -254,7 +271,25 @@ export function AdminCommunityPage() {
                       Source: {lead.source} • Preferred Trial: {formatShortDate(lead.preferredTrialDate)}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      aria-label="Assign coach"
+                      value={lead.assignedCoachId ?? ''}
+                      onChange={(e) =>
+                        assignCoachMutation.mutate({
+                          leadId: lead.id,
+                          coachId: e.target.value || null,
+                        })
+                      }
+                      className="h-8 rounded-md border border-line bg-surface px-2 text-xs"
+                    >
+                      <option value="">Unassigned</option>
+                      {(coachesQuery.data ?? []).map((co) => (
+                        <option key={co.id} value={co.id}>
+                          {co.fullName}
+                        </option>
+                      ))}
+                    </select>
                     <Badge variant={lead.status === 'converted' ? 'success' : 'info'}>{lead.status}</Badge>
                     {lead.status !== 'converted' ? (
                       <Button
@@ -275,21 +310,20 @@ export function AdminCommunityPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Share2 className="h-4 w-4 text-brand-primary" />
-                Club Referral Attribution
+                Referral QR Invitation Card
               </CardTitle>
               <CardDescription>Invitation tracking only (zero recruitment-based pay).</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2 text-sm">
+            <CardContent className="space-y-3 text-sm">
               {referralQuery.data ? (
-                <div className="rounded-md bg-canvas p-3">
-                  <p className="text-xs text-ink-muted">Your Invitation Code</p>
-                  <p className="mt-1 font-mono text-base font-semibold text-brand-primary">
-                    {referralQuery.data.referralCode}
-                  </p>
-                  <p className="mt-1 text-xs text-ink-muted">
-                    Converted Trials: {referralQuery.data.conversionsCount}
-                  </p>
-                </div>
+                <>
+                  <QrCodeCard
+                    value={`${window.location.origin}/book-trial?ref=${referralQuery.data.referralCode}`}
+                    title="Scan to Book a 4-Day Trial"
+                    subtitle={`Converted Trials: ${referralQuery.data.conversionsCount}`}
+                    codeLabel={referralQuery.data.referralCode}
+                  />
+                </>
               ) : null}
             </CardContent>
           </Card>
