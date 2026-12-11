@@ -12,7 +12,7 @@ BEGIN
     'profiles', 'clubs', 'club_members', 'club_settings',
     'policy_versions', 'consents', 'audit_logs',
     'data_requests', 'retention_policies', 'support_tickets', 'support_messages',
-    'coaches', 'customers', 'customer_preferences', 'membership_plans', 'memberships',
+    'coaches', 'coach_follow_ups', 'customers', 'customer_preferences', 'membership_plans', 'memberships',
     'membership_adjustments', 'attendance', 'serving_transactions',
     'body_reports', 'report_measurements', 'report_revisions',
     'products', 'product_batches', 'inventory_transactions',

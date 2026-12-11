@@ -333,12 +333,12 @@ export function MfaChallengePage() {
 
   if (!session) return null;
 
-  const handleVerify = (e: React.FormEvent) => {
+  const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (verifyMfa(code)) {
+    if (await verifyMfa(code)) {
       toast({ title: 'MFA Verified', description: 'Administrator session unlocked.', variant: 'success' });
     } else {
-      toast({ title: 'Invalid code', description: 'Enter a 6-digit authenticator code.', variant: 'error' });
+      toast({ title: 'Invalid code', description: 'Enter a valid 6-digit authenticator code.', variant: 'error' });
     }
   };
 
@@ -353,7 +353,7 @@ export function MfaChallengePage() {
           <CardDescription>{t('auth.mfaSubtitle')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleVerify} className="space-y-4">
+          <form onSubmit={(e) => void handleVerify(e)} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="mfa-code">6-digit Authenticator Code</Label>
               <Input

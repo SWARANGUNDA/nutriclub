@@ -13,7 +13,7 @@ interface AuthContextValue {
   registerCustomer: (input: RegisterCustomerInput) => Promise<SessionState>;
   signOut: () => Promise<void>;
   switchContext: (clubId: string | null, role: Exclude<AppRole, 'public'>) => void;
-  verifyMfa: (code: string) => boolean;
+  verifyMfa: (code: string) => Promise<boolean>;
   updateProfile: (input: ProfileUpdateInput) => Promise<UserProfile>;
   setLanguage: (lang: AppLanguage) => void;
 }
@@ -106,8 +106,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const verifyMfa = React.useCallback((code: string): boolean => {
-    const ok = p0Service.verifyMfaCode(code);
+  const verifyMfa = React.useCallback(async (code: string): Promise<boolean> => {
+    const ok = await p0Service.verifyMfaChallenge(code);
     if (ok) {
       setSession((prev) => (prev ? { ...prev, mfaVerified: true } : prev));
     }

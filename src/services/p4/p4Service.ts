@@ -1,3 +1,4 @@
+import { getSupabaseClient } from '@/lib/supabase';
 import { CLUB_A_ID, CLUB_B_ID, getSyntheticDb } from '@/services/p0/syntheticStore';
 import { getP1Store } from '@/services/p1/p1SyntheticData';
 import { activePaymentGateway } from '@/services/p4/paymentGateway';
@@ -312,6 +313,14 @@ export const p4Service = {
     approve: boolean,
   ): Promise<SaasPayment> {
     assertSuperAdmin(role);
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { error } = await supabase.rpc('verify_saas_upi_payment', {
+        p_payment_id: paymentId,
+        p_approved: approve,
+      });
+      if (error) throw new Error(error.message);
+    }
     const store = getP4Store();
     const payment = store.payments.find((p) => p.id === paymentId);
     if (!payment) throw new Error('Payment not found');

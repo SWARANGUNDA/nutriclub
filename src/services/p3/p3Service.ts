@@ -1,3 +1,4 @@
+import { getSupabaseClient } from '@/lib/supabase';
 import { CLUB_A_ID, CLUB_B_ID, getSyntheticDb } from '@/services/p0/syntheticStore';
 import type { AppRole } from '@/types/domain';
 import type {
@@ -212,6 +213,41 @@ export const p3Service = {
     offers: ClubOffer[];
     challenges: ClubChallenge[];
   }> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const [offersRes, chalsRes] = await Promise.all([
+        supabase.from('offers').select('*').eq('club_id', clubId).eq('is_active', true).gte('end_date', todayIso),
+        supabase.from('challenges').select('*').eq('club_id', clubId).eq('is_active', true).gte('end_date', todayIso),
+      ]);
+      return {
+        offers: (offersRes.data ?? []).map((o) => ({
+          id: o.id as string,
+          clubId: o.club_id as string,
+          title: o.title as string,
+          description: o.description as string,
+          accentLabel: 'CLUB OFFER',
+          startDate: o.start_date as string,
+          endDate: o.end_date as string,
+          eligibility: o.eligibility as string,
+          redemptionLimit: Number(o.redemption_limit),
+          redemptionsCount: 0,
+          termsText: (o.terms_text as string) ?? '',
+          isActive: Boolean(o.is_active),
+        })),
+        challenges: (chalsRes.data ?? []).map((c) => ({
+          id: c.id as string,
+          clubId: c.club_id as string,
+          title: c.title as string,
+          description: c.description as string,
+          durationDays: Number(c.duration_days),
+          rulesText: c.rules_text as string,
+          startDate: c.start_date as string,
+          endDate: c.end_date as string,
+          participantsCount: 0,
+          isActive: Boolean(c.is_active),
+        })),
+      };
+    }
     const store = getP3Store();
     return {
       offers: store.offers.filter(
@@ -430,6 +466,37 @@ export const p3Service = {
     referralCode?: string;
     notes?: string;
   }): Promise<LeadRecord> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('leads')
+        .insert({
+          club_id: input.clubId,
+          full_name: input.fullName,
+          phone: input.phone,
+          email: input.email,
+          source: input.referralCode ? 'referral' : 'website_trial',
+          preferred_trial_date: input.preferredTrialDate,
+          status: 'trial_booked',
+          notes: input.notes ?? '',
+        })
+        .select('*')
+        .single();
+      if (error || !data) throw new Error(error?.message ?? 'Failed to record trial booking');
+      return {
+        id: data.id as string,
+        clubId: data.club_id as string,
+        fullName: data.full_name as string,
+        phone: data.phone as string,
+        email: (data.email as string) ?? '',
+        source: data.source as LeadRecord['source'],
+        assignedCoachId: null,
+        preferredTrialDate: (data.preferred_trial_date as string) ?? input.preferredTrialDate,
+        status: data.status as LeadRecord['status'],
+        notes: (data.notes as string) ?? '',
+        createdAt: data.created_at as string,
+      };
+    }
     const store = getP3Store();
     if (input.referralCode) {
       const ref = store.referrals.find(

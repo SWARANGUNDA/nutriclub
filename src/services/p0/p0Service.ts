@@ -283,6 +283,24 @@ export const p0Service = {
     removeSafeUiPreference('svh360_demo_user_id');
   },
 
+  async verifyMfaChallenge(code: string): Promise<boolean> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data: factors } = await supabase.auth.mfa.listFactors();
+      const totp = factors?.totp?.[0];
+      if (!totp) return false;
+      const { data: challenge, error: chErr } = await supabase.auth.mfa.challenge({ factorId: totp.id });
+      if (chErr || !challenge) return false;
+      const { error: verErr } = await supabase.auth.mfa.verify({
+        factorId: totp.id,
+        challengeId: challenge.id,
+        code: code.trim(),
+      });
+      return !verErr;
+    }
+    return /^\d{6}$/.test(code.trim());
+  },
+
   verifyMfaCode(code: string): boolean {
     return /^\d{6}$/.test(code.trim());
   },
@@ -652,6 +670,26 @@ export const p0Service = {
     if (role !== 'club_admin') {
       throw new Error('Access denied: Club Admin role required to resolve data requests.');
     }
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('data_requests')
+        .update({ status, resolved_at: new Date().toISOString() })
+        .eq('id', requestId)
+        .eq('club_id', clubId)
+        .select('*')
+        .single();
+      if (error || !data) throw new Error(error?.message ?? 'Failed to update data request');
+      return {
+        id: data.id as string,
+        clubId: data.club_id as string,
+        userId: data.user_id as string,
+        requestType: data.request_type as DataRequest['requestType'],
+        status: data.status as DataRequest['status'],
+        reason: (data.reason as string) ?? '',
+        createdAt: data.created_at as string,
+      };
+    }
     const db = getSyntheticDb();
     const req = db.dataRequests.find((r) => r.id === requestId && r.clubId === clubId);
     if (!req) throw new Error('Data request not found in this club.');
@@ -671,6 +709,11 @@ export const p0Service = {
   },
 
   async buildPersonalExportPackage(clubId: string, userId: string): Promise<Record<string, unknown>> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase.functions.invoke('export-user-data');
+      if (!error && data) return data as Record<string, unknown>;
+    }
     const db = getSyntheticDb();
     const user = db.users.find((u) => u.id === userId);
     const memberships = db.memberships.filter((m) => m.userId === userId && m.clubId === clubId);

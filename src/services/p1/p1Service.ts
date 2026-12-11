@@ -1,3 +1,4 @@
+import { getSupabaseClient } from '@/lib/supabase';
 import { getSyntheticDb } from '@/services/p0/syntheticStore';
 import { getP1Store } from '@/services/p1/p1SyntheticData';
 import {
@@ -56,6 +57,38 @@ export const p1Service = {
   ): Promise<CustomerRecord[]> {
     if (role === 'super_admin') {
       throw new Error('Access denied: Super Admin cannot access club customer records.');
+    }
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('customers')
+        .select('*, profiles(full_name, phone, preferred_language)')
+        .eq('club_id', clubId)
+        .order('created_at', { ascending: false });
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((row) => {
+        const prof = row.profiles as unknown as { full_name?: string; phone?: string; preferred_language?: string } | null;
+        return {
+          id: row.id as string,
+          clubId: row.club_id as string,
+          userId: row.user_id as string,
+          fullName: prof?.full_name ?? 'Member',
+          email: '',
+          phone: prof?.phone ?? '',
+          preferredLanguage: (prof?.preferred_language as CustomerRecord['preferredLanguage']) ?? 'en',
+          customerCode: row.customer_code as string,
+          assignedCoachId: (row.assigned_coach_id as string) ?? null,
+          gender: (row.gender as CustomerRecord['gender']) ?? 'prefer_not_to_say',
+          birthYear: (row.birth_year as number) ?? 1995,
+          heightCm: Number(row.height_cm ?? 165),
+          wellnessGoal: row.wellness_goal as CustomerRecord['wellnessGoal'],
+          dietaryPreference: 'Vegetarian',
+          allergies: [],
+          medicalFlags: [],
+          status: row.status as CustomerRecord['status'],
+          nextCheckupDate: (row.next_checkup_date as string) ?? null,
+        };
+      });
     }
     const store = getP1Store();
     if (role === 'club_admin') {
@@ -171,6 +204,27 @@ export const p1Service = {
 
   // ---- Memberships ----
   async listMembershipPlans(clubId: string): Promise<MembershipPlan[]> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('membership_plans')
+        .select('*')
+        .eq('club_id', clubId)
+        .eq('is_active', true);
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((p) => ({
+        id: p.id as string,
+        clubId: p.club_id as string,
+        name: p.name as string,
+        planType: p.plan_type as MembershipPlan['planType'],
+        pricePaise: Number(p.price_paise),
+        durationDays: Number(p.duration_days),
+        f1Servings: Number(p.f1_servings),
+        afreshServings: Number(p.afresh_servings),
+        allowCarryForward: Boolean(p.allow_carry_forward),
+        isActive: Boolean(p.is_active),
+      }));
+    }
     return getP1Store().membershipPlans.filter((p) => p.clubId === clubId);
   },
 
@@ -278,6 +332,32 @@ export const p1Service = {
     afreshCount = 1,
     checkInDateOverride?: string,
   ): Promise<AttendanceRecord> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase.rpc('record_attendance_and_deduct_serving', {
+        p_club_id: clubId,
+        p_customer_id: customerId,
+        p_method: method,
+        p_f1_count: f1Count,
+        p_afresh_count: afreshCount,
+      });
+      if (error) throw new Error(error.message);
+      return {
+        id: data as string,
+        clubId,
+        customerId,
+        membershipId: '',
+        checkInDate: checkInDateOverride ?? new Date().toISOString().slice(0, 10),
+        checkedInAt: new Date().toISOString(),
+        method,
+        recordedBy: actorUserId,
+        status: 'present',
+        f1Deducted: f1Count,
+        afreshDeducted: afreshCount,
+        notes: 'Recorded via PostgreSQL atomic transaction',
+      };
+    }
+
     const store = getP1Store();
     const customer = store.customers.find((c) => c.id === customerId && c.clubId === clubId);
     if (!customer) throw new Error('Customer not found in this club.');
@@ -440,6 +520,49 @@ export const p1Service = {
     if (role !== 'club_admin' && role !== 'coach') {
       throw new Error('Only Club Admin or permitted Coach can record official body reports.');
     }
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase.rpc('confirm_body_report', {
+        p_club_id: clubId,
+        p_customer_id: input.customerId,
+        p_report_type: input.reportType,
+        p_source: source,
+        p_device_model: input.deviceModel,
+        p_weight_kg: input.weightKg,
+        p_height_cm: input.heightCm,
+        p_body_fat_pct: input.bodyFatPct,
+        p_visceral_fat: input.visceralFat,
+        p_subcutaneous_fat_pct: input.subcutaneousFatPct,
+        p_bmr_kcal: input.bmrKcal,
+        p_metabolic_age: input.metabolicAge,
+        p_skeletal_muscle_pct: input.skeletalMusclePct,
+      });
+      if (error) throw new Error(error.message);
+      return {
+        id: data as string,
+        clubId,
+        customerId: input.customerId,
+        measuredAt: new Date().toISOString(),
+        reportType: input.reportType,
+        source,
+        deviceModel: input.deviceModel,
+        recordedBy: actorName,
+        validationStatus: 'confirmed',
+        measurements: {
+          weightKg: input.weightKg,
+          heightCm: input.heightCm,
+          bmi: calculateBmi(input.weightKg, input.heightCm),
+          bodyFatPct: input.bodyFatPct,
+          visceralFat: input.visceralFat,
+          subcutaneousFatPct: input.subcutaneousFatPct,
+          bmrKcal: input.bmrKcal,
+          metabolicAge: input.metabolicAge,
+          skeletalMusclePct: input.skeletalMusclePct,
+        },
+        revisions: [],
+      };
+    }
+
     const store = getP1Store();
     const customer = store.customers.find((c) => c.id === input.customerId && c.clubId === clubId);
     if (!customer) throw new Error('Customer not found in this club.');
@@ -493,6 +616,17 @@ export const p1Service = {
     assertClubAdmin(role);
     if (reason.trim().length < 4) {
       throw new Error('A clear revision reason is required when correcting historical measurements.');
+    }
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { error } = await supabase.rpc('revise_body_report', {
+        p_club_id: clubId,
+        p_report_id: reportId,
+        p_weight_kg: updated.weightKg,
+        p_body_fat_pct: updated.bodyFatPct,
+        p_reason: reason,
+      });
+      if (error) throw new Error(error.message);
     }
     const store = getP1Store();
     const report = store.bodyReports.find((r) => r.id === reportId && r.clubId === clubId);
@@ -639,6 +773,44 @@ export const p1Service = {
     input: SaleCreateInput,
   ): Promise<SaleRecord> {
     assertClubAdmin(role);
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const unitPricePaise = rupeesToPaise(input.unitPriceRupees);
+      const discountPaise = rupeesToPaise(input.discountRupees);
+      const totalPaise = calculateSaleTotalPaise(input.quantity, unitPricePaise, discountPaise);
+      const { data, error } = await supabase.rpc('record_sale_and_payment', {
+        p_club_id: clubId,
+        p_customer_id: input.customerId || null,
+        p_sale_type: input.saleType,
+        p_item_label: input.itemLabel,
+        p_quantity: input.quantity,
+        p_unit_price_paise: unitPricePaise,
+        p_discount_paise: discountPaise,
+        p_payment_method: input.paymentMethod,
+        p_upi_reference: input.upiReference ?? '',
+      });
+      if (error) throw new Error(error.message);
+      return {
+        id: data as string,
+        clubId,
+        customerId: input.customerId ?? null,
+        customerName: 'Club Member',
+        saleType: input.saleType,
+        itemLabel: input.itemLabel,
+        quantity: input.quantity,
+        unitPricePaise,
+        discountPaise,
+        totalPaise,
+        costPaise: Math.trunc(totalPaise * 0.35),
+        paymentMethod: input.paymentMethod,
+        upiReference: input.upiReference ?? '',
+        verificationStatus: input.paymentMethod === 'cash' ? 'verified' : 'pending',
+        receiptNumber: `SVH-${new Date().getFullYear()}-${String(data).slice(0, 6)}`,
+        status: 'completed',
+        refundedPaise: 0,
+        createdAt: new Date().toISOString(),
+      };
+    }
     const store = getP1Store();
     const unitPricePaise = rupeesToPaise(input.unitPriceRupees);
     const discountPaise = rupeesToPaise(input.discountRupees);
@@ -715,6 +887,16 @@ export const p1Service = {
     refundRupees: number,
   ): Promise<SaleRecord> {
     assertClubAdmin(role);
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { error } = await supabase.rpc('process_refund_reversal', {
+        p_club_id: clubId,
+        p_sale_id: saleId,
+        p_amount_paise: rupeesToPaise(refundRupees),
+        p_reason: 'Admin refund reversal',
+      });
+      if (error) throw new Error(error.message);
+    }
     const store = getP1Store();
     const sale = store.sales.find((s) => s.id === saleId && s.clubId === clubId);
     if (!sale) throw new Error('Sale not found');
