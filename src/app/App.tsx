@@ -7,7 +7,12 @@ import { AppShell } from '@/components/layout/AppShell';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 import { LoginPage, RegisterPage } from '@/features/auth/AuthPages';
 import { PrivacyConsentPage, ProfilePage, SupportPage } from '@/features/compliance/CompliancePages';
-import { SuperAdminShell } from '@/features/p0-shells/RoleHomePages';
+import {
+  SuperAdminBillingPage,
+  SuperAdminClubsPage,
+  SuperAdminOverviewPage,
+  SuperAdminPlatformPage,
+} from '@/features/saas/SuperAdminPages';
 import { CustomerDashboard } from '@/features/dashboard/CustomerDashboard';
 import { ClubAdminDashboard } from '@/features/dashboard/ClubAdminDashboard';
 import { ProductsPage } from '@/features/products/ProductsPage';
@@ -18,7 +23,6 @@ import { AiWellnessPage } from '@/features/ai-wellness/AiWellnessPage';
 import { AboutPage, BookTrialPage, PublicHomePage, ServicesPage } from '@/features/public/PublicPages';
 import { ResultStoriesPage } from '@/features/result-stories/ResultStoriesPage';
 import { AdminCommunityPage } from '@/features/community/AdminCommunityPage';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -28,17 +32,6 @@ const queryClient = new QueryClient({
     },
   },
 });
-
-function StagePlaceholder({ title, phase }: { title: string; phase: string }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>Scheduled for {phase} implementation per roadmap.</CardDescription>
-      </CardHeader>
-    </Card>
-  );
-}
 
 export function App() {
   return (
@@ -98,10 +91,10 @@ export function App() {
                 {/* Super Admin Routes */}
                 <Route element={<ProtectedRoute allowedRoles={['super_admin']} />}>
                   <Route element={<AppShell mode="authenticated" />}>
-                    <Route path="/platform/overview" element={<SuperAdminShell />} />
-                    <Route path="/platform/clubs" element={<StagePlaceholder title="Club Onboarding & Subscriptions" phase="Stage 5 (P4)" />} />
-                    <Route path="/platform/billing" element={<StagePlaceholder title="SaaS Billing & Manual UPI Verification" phase="Stage 5 (P4)" />} />
-                    <Route path="/platform/settings" element={<StagePlaceholder title="Platform Governance & Support" phase="Stage 5 (P4)" />} />
+                    <Route path="/platform/overview" element={<SuperAdminOverviewPage />} />
+                    <Route path="/platform/clubs" element={<SuperAdminClubsPage />} />
+                    <Route path="/platform/billing" element={<SuperAdminBillingPage />} />
+                    <Route path="/platform/settings" element={<SuperAdminPlatformPage />} />
                   </Route>
                 </Route>
 
