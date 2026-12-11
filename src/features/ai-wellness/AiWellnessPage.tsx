@@ -32,6 +32,11 @@ import {
   INDIAN_FOOD_ITEMS,
   VERIFIED_KNOWLEDGE_BASE,
 } from '@/features/ai-wellness/engine/wellnessTools';
+import {
+  scanFoodPlateOnDevice,
+  type FoodScanDetectionResult,
+} from '@/features/ai-wellness/engine/foodVisionScanner';
+import { compressImageToWebP } from '@/lib/imageCompression';
 import { askWellnessAssistant, hasAiProcessingConsent } from '@/features/ai-wellness/providers/aiProvider';
 import { isSpeechSupported, speakWellnessText, stopSpeaking } from '@/features/ai-wellness/engine/voiceOutput';
 import { MANDATORY_BIA_DISCLOSURE } from '@/features/ai-wellness/engine/safetyGuardrails';
@@ -63,8 +68,15 @@ export function AiWellnessPage() {
   const [ocrRunning, setOcrRunning] = React.useState(false);
   const [bodyDraft, setBodyDraft] = React.useState<OcrBodyDraft | null>(null);
 
-  // Food Plate State
-  const [selectedFoodIds, setSelectedFoodIds] = React.useState<string[]>(['roti-2', 'dal-1b', 'veg-sabzi']);
+  // Food Plate Scanner State
+  const [selectedFoodMap, setSelectedFoodMap] = React.useState<Record<string, number>>({
+    'roti-2': 1,
+    'dal-1b': 1,
+    'veg-sabzi': 1,
+  });
+  const [platePhotoPreview, setPlatePhotoPreview] = React.useState<string | null>(null);
+  const [plateScanLoading, setPlateScanLoading] = React.useState(false);
+  const [plateScanResult, setPlateScanResult] = React.useState<FoodScanDetectionResult | null>(null);
 
   // Meal Planner State
   const [dietPref, setDietPref] = React.useState<'vegetarian' | 'eggetarian' | 'non_vegetarian'>('vegetarian');
@@ -147,7 +159,51 @@ export function AiWellnessPage() {
       ? analyzeBodyReportDeterministically(currentReport, previousReport, customer.wellnessGoal, explainLang)
       : null;
 
-  const plateAnalysis = analyseIndianFoodPlate(selectedFoodIds);
+  const plateSelections = Object.entries(selectedFoodMap).map(([id, multiplier]) => ({ id, multiplier }));
+  const plateAnalysis = analyseIndianFoodPlate(
+    plateSelections,
+    plateScanResult?.engineUsed === 'browser_mobilenet' || plateScanResult?.engineUsed === 'ollama_vision',
+  );
+
+  const runPlatePhotoAnalysis = async (dataUrl: string) => {
+    setPlatePhotoPreview(dataUrl);
+    setPlateScanLoading(true);
+    try {
+      const scan = await scanFoodPlateOnDevice(dataUrl);
+      setPlateScanResult(scan);
+      if (scan.suggestedItemIds.length > 0) {
+        setSelectedFoodMap((prev) => {
+          const next = { ...prev };
+          for (const id of scan.suggestedItemIds) {
+            if (!next[id]) next[id] = 1;
+          }
+          return next;
+        });
+      }
+      toast({
+        title: 'Food plate scanned on-device',
+        description: scan.note,
+        variant: 'info',
+      });
+    } finally {
+      setPlateScanLoading(false);
+    }
+  };
+
+  const handleFoodPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImageToWebP(file, 800, 0.8);
+      await runPlatePhotoAnalysis(compressed.dataUrl);
+    } catch (err) {
+      toast({
+        title: 'Photo upload error',
+        description: err instanceof Error ? err.message : 'Invalid image',
+        variant: 'error',
+      });
+    }
+  };
   const mealPlan = generateIndianWellnessMealPlan({
     dietaryPreference: dietPref,
     budget,
@@ -468,69 +524,185 @@ export function AiWellnessPage() {
           </Card>
         </Tabs.Content>
 
-        {/* TAB 2: Food Plate Analyser */}
+        {/* TAB 2: Cross-Device Zero-Rate-Limit Food Plate Scanner */}
         <Tabs.Content value="plate" className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Camera className="h-4 w-4 text-brand-primary" />
-                Indian Food Plate Analyser
-              </CardTitle>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="flex items-center gap-2">
+                  <Camera className="h-4 w-4 text-brand-primary" />
+                  Cross-Device Food Plate Scanner
+                </CardTitle>
+                <Badge variant="success">On-Device • Zero Rate Limits</Badge>
+              </div>
               <CardDescription>{plateAnalysis.uncertaintyNotice}</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="rounded-md border border-[#FCD34D] bg-[#FFFBEB] p-3 text-xs text-[#92400E]">
-                Automated photo vision model is marked unavailable in zero-cost mode. Use the interactive manual plate
-                selector below for balanced-meal feedback.
+            <CardContent className="space-y-4">
+              <div className="space-y-2 rounded-xl border border-[#D4EDE0] bg-[#EEF9F3] p-4">
+                <Label htmlFor="plate-camera" className="text-xs font-semibold text-ink">
+                  Scan with Mobile Camera or Upload Photo (Laptop / Desktop / Tablet)
+                </Label>
+                <Input
+                  id="plate-camera"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  capture="environment"
+                  onChange={(e) => void handleFoodPhotoUpload(e)}
+                  disabled={plateScanLoading}
+                  className="bg-white"
+                />
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={plateScanLoading}
+                    onClick={() => void runPlatePhotoAnalysis('/images/carousel-plate.jpg')}
+                  >
+                    {plateScanLoading ? 'Scanning on device...' : 'Test Scan on Sample Balanced Plate'}
+                  </Button>
+                </div>
+
+                {platePhotoPreview ? (
+                  <div className="mt-2 flex items-start gap-3 rounded-lg border border-line bg-white p-2.5">
+                    <img
+                      src={platePhotoPreview}
+                      alt="Scanned food plate preview"
+                      className="h-20 w-24 shrink-0 rounded-md object-cover"
+                    />
+                    <div className="space-y-1 text-xs">
+                      <p className="font-semibold text-ink">
+                        Engine: {plateScanLoading ? 'Running browser vision...' : plateScanResult?.engineUsed.replace('_', ' ')}
+                      </p>
+                      <p className="text-ink-muted">{plateScanResult?.note}</p>
+                      {plateScanResult && plateScanResult.rawPredictions.length > 0 ? (
+                        <p className="text-[11px] text-ink-subtle">
+                          Raw visual cues:{' '}
+                          {plateScanResult.rawPredictions
+                            .slice(0, 3)
+                            .map((p) => `${p.label} (${Math.round(p.probability * 100)}%)`)
+                            .join(', ')}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
               </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {INDIAN_FOOD_ITEMS.map((item) => {
-                  const checked = selectedFoodIds.includes(item.id);
-                  return (
-                    <label
-                      key={item.id}
-                      className="flex cursor-pointer items-center gap-2 rounded border border-line bg-canvas px-3 py-2 text-xs"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() =>
-                          setSelectedFoodIds((prev) =>
-                            checked ? prev.filter((id) => id !== item.id) : [...prev, item.id],
-                          )
-                        }
-                        className="accent-brand-primary"
-                      />
-                      <span>{item.name}</span>
-                    </label>
-                  );
-                })}
+
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-subtle">
+                  Confirm or Adjust Plate Items &amp; Portions
+                </p>
+                <div className="grid max-h-80 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                  {INDIAN_FOOD_ITEMS.map((item) => {
+                    const mult = selectedFoodMap[item.id];
+                    const checked = mult !== undefined;
+                    return (
+                      <div
+                        key={item.id}
+                        className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs transition-colors ${
+                          checked ? 'border-brand-secondary bg-[#EEF9F3]' : 'border-line bg-canvas'
+                        }`}
+                      >
+                        <label className="flex flex-1 cursor-pointer items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              setSelectedFoodMap((prev) => {
+                                const next = { ...prev };
+                                if (checked) {
+                                  delete next[item.id];
+                                } else {
+                                  next[item.id] = 1;
+                                }
+                                return next;
+                              })
+                            }
+                            className="accent-brand-primary"
+                          />
+                          <span className="leading-snug">{item.name}</span>
+                        </label>
+                        {checked ? (
+                          <select
+                            aria-label={`Portion for ${item.name}`}
+                            value={mult}
+                            onChange={(e) =>
+                              setSelectedFoodMap((prev) => ({
+                                ...prev,
+                                [item.id]: Number(e.target.value),
+                              }))
+                            }
+                            className="h-7 rounded border border-line bg-white px-1 text-[11px] font-semibold"
+                          >
+                            <option value={0.5}>0.5×</option>
+                            <option value={1}>1×</option>
+                            <option value={1.5}>1.5×</option>
+                            <option value={2}>2×</option>
+                          </select>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Approximate Balance & Range Estimate</CardTitle>
+              <CardTitle>Nutritional Content &amp; Plate Balance</CardTitle>
+              <CardDescription>
+                Estimated ranges from {plateAnalysis.itemsCount} confirmed item(s). Hidden oil/ghee alters totals.
+              </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded bg-canvas p-3">
-                  <p className="text-xs text-ink-muted">Approx. Energy Range</p>
-                  <p className="text-lg font-semibold text-ink">
+            <CardContent className="space-y-4 text-sm">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-[#D4EDE0] bg-[#EEF9F3] p-3">
+                  <p className="text-xs text-ink-muted">Energy</p>
+                  <p className="tabular-nums text-lg font-bold text-ink">
                     {plateAnalysis.estimatedKcalRange[0]}–{plateAnalysis.estimatedKcalRange[1]} kcal
                   </p>
                 </div>
-                <div className="rounded bg-canvas p-3">
-                  <p className="text-xs text-ink-muted">Approx. Protein Range</p>
-                  <p className="text-lg font-semibold text-ink">
+                <div className="rounded-xl border border-[#E3DBFA] bg-[#F4F1FE] p-3">
+                  <p className="text-xs text-ink-muted">Protein</p>
+                  <p className="tabular-nums text-lg font-bold text-ink">
                     {plateAnalysis.estimatedProteinRangeG[0]}–{plateAnalysis.estimatedProteinRangeG[1]} g
                   </p>
                 </div>
+                <div className="rounded-xl border border-[#FDE1CA] bg-[#FFF4EB] p-3">
+                  <p className="text-xs text-ink-muted">Carbohydrates</p>
+                  <p className="tabular-nums text-lg font-bold text-ink">
+                    {plateAnalysis.estimatedCarbsRangeG[0]}–{plateAnalysis.estimatedCarbsRangeG[1]} g
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#D5E7FE] bg-[#EFF6FF] p-3">
+                  <p className="text-xs text-ink-muted">Total Fat</p>
+                  <p className="tabular-nums text-lg font-bold text-ink">
+                    {plateAnalysis.estimatedFatRangeG[0]}–{plateAnalysis.estimatedFatRangeG[1]} g
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#CCF3E7] bg-[#F0FDF9] p-3">
+                  <p className="text-xs text-ink-muted">Dietary Fibre</p>
+                  <p className="tabular-nums text-lg font-bold text-ink">
+                    {plateAnalysis.estimatedFibreRangeG[0]}–{plateAnalysis.estimatedFibreRangeG[1]} g
+                  </p>
+                </div>
               </div>
+
+              <div className="space-y-2 rounded-xl border border-line bg-canvas p-3.5 text-xs">
+                <p className="font-semibold text-ink">Food-Group Coverage</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <span>Vegetables &amp; Fruit: <strong>{plateAnalysis.groupCounts.vegetables}</strong></span>
+                  <span>Protein Sources: <strong>{plateAnalysis.groupCounts.protein}</strong></span>
+                  <span>Whole Grains / Millets: <strong>{plateAnalysis.groupCounts.whole_grains}</strong></span>
+                  <span>Healthy Fats: <strong>{plateAnalysis.groupCounts.healthy_fats}</strong></span>
+                </div>
+              </div>
+
               <ul className="space-y-1.5 text-xs text-ink-muted">
                 {plateAnalysis.recommendations.map((rec) => (
-                  <li key={rec} className="rounded bg-brand-tint/40 px-3 py-2 text-ink">
+                  <li key={rec} className="rounded-lg bg-brand-tint/45 px-3 py-2 text-ink">
                     • {rec}
                   </li>
                 ))}

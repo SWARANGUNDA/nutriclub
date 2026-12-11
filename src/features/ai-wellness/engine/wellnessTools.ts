@@ -51,35 +51,65 @@ export const VERIFIED_KNOWLEDGE_BASE: KnowledgeEntry[] = [
   },
 ];
 
+export type FoodGroupKey =
+  | 'vegetables'
+  | 'protein'
+  | 'whole_grains'
+  | 'healthy_fats'
+  | 'added_sugar_fried';
+
 export interface FoodPlateItem {
   id: string;
   name: string;
-  group: 'vegetables' | 'protein' | 'whole_grains' | 'healthy_fats' | 'added_sugar_fried';
+  group: FoodGroupKey;
   kcalMin: number;
   kcalMax: number;
   proteinMinG: number;
   proteinMaxG: number;
+  carbsMinG: number;
+  carbsMaxG: number;
+  fatMinG: number;
+  fatMaxG: number;
+  fibreMinG: number;
+  fibreMaxG: number;
 }
 
 export const INDIAN_FOOD_ITEMS: FoodPlateItem[] = [
-  { id: 'roti-2', name: '2 Whole Wheat Phulkas', group: 'whole_grains', kcalMin: 150, kcalMax: 210, proteinMinG: 5, proteinMaxG: 7 },
-  { id: 'rice-1c', name: '1 Cup Cooked Rice', group: 'whole_grains', kcalMin: 170, kcalMax: 230, proteinMinG: 3, proteinMaxG: 5 },
-  { id: 'millet-1c', name: '1 Cup Millet / Jowar Bhakri', group: 'whole_grains', kcalMin: 160, kcalMax: 220, proteinMinG: 4, proteinMaxG: 6 },
-  { id: 'dal-1b', name: '1 Bowl Cooked Dal / Sambar', group: 'protein', kcalMin: 120, kcalMax: 170, proteinMinG: 7, proteinMaxG: 10 },
-  { id: 'paneer-75g', name: 'Paneer / Tofu Stir-Fry (75 g)', group: 'protein', kcalMin: 170, kcalMax: 240, proteinMinG: 12, proteinMaxG: 16 },
-  { id: 'eggs-2', name: '2 Boiled Eggs', group: 'protein', kcalMin: 140, kcalMax: 165, proteinMinG: 12, proteinMaxG: 13 },
-  { id: 'curd-1b', name: '1 Bowl Plain Curd / Buttermilk', group: 'protein', kcalMin: 70, kcalMax: 110, proteinMinG: 4, proteinMaxG: 6 },
-  { id: 'veg-sabzi', name: 'Mixed Seasonal Vegetable Sabzi', group: 'vegetables', kcalMin: 80, kcalMax: 140, proteinMinG: 2, proteinMaxG: 4 },
-  { id: 'kachumber', name: 'Fresh Cucumber-Tomato-Carrot Salad', group: 'vegetables', kcalMin: 30, kcalMax: 55, proteinMinG: 1, proteinMaxG: 2 },
-  { id: 'nuts-10g', name: 'Almonds / Walnuts (10 g)', group: 'healthy_fats', kcalMin: 55, kcalMax: 70, proteinMinG: 2, proteinMaxG: 3 },
-  { id: 'fried-snack', name: 'Fried Snack / Sweet Side', group: 'added_sugar_fried', kcalMin: 180, kcalMax: 320, proteinMinG: 2, proteinMaxG: 4 },
+  { id: 'roti-2', name: '2 Whole Wheat Phulkas', group: 'whole_grains', kcalMin: 150, kcalMax: 210, proteinMinG: 5, proteinMaxG: 7, carbsMinG: 28, carbsMaxG: 38, fatMinG: 1, fatMaxG: 4, fibreMinG: 4, fibreMaxG: 6 },
+  { id: 'rice-1c', name: '1 Cup Cooked Rice', group: 'whole_grains', kcalMin: 170, kcalMax: 230, proteinMinG: 3, proteinMaxG: 5, carbsMinG: 36, carbsMaxG: 48, fatMinG: 0, fatMaxG: 2, fibreMinG: 1, fibreMaxG: 2 },
+  { id: 'millet-1c', name: '1 Millet / Jowar Bhakri', group: 'whole_grains', kcalMin: 160, kcalMax: 220, proteinMinG: 4, proteinMaxG: 6, carbsMinG: 30, carbsMaxG: 40, fatMinG: 1, fatMaxG: 3, fibreMinG: 4, fibreMaxG: 6 },
+  { id: 'idli-3', name: '3 Steamed Idlis', group: 'whole_grains', kcalMin: 170, kcalMax: 230, proteinMinG: 5, proteinMaxG: 7, carbsMinG: 34, carbsMaxG: 44, fatMinG: 1, fatMaxG: 2, fibreMinG: 2, fibreMaxG: 3 },
+  { id: 'dosa-1', name: '1 Plain Dosa', group: 'whole_grains', kcalMin: 140, kcalMax: 210, proteinMinG: 3, proteinMaxG: 5, carbsMinG: 24, carbsMaxG: 32, fatMinG: 3, fatMaxG: 7, fibreMinG: 1, fibreMaxG: 2 },
+  { id: 'poha-1b', name: '1 Bowl Vegetable Poha / Upma', group: 'whole_grains', kcalMin: 180, kcalMax: 260, proteinMinG: 4, proteinMaxG: 6, carbsMinG: 30, carbsMaxG: 40, fatMinG: 4, fatMaxG: 9, fibreMinG: 2, fibreMaxG: 4 },
+  { id: 'dal-1b', name: '1 Bowl Cooked Dal / Sambar', group: 'protein', kcalMin: 120, kcalMax: 170, proteinMinG: 7, proteinMaxG: 10, carbsMinG: 16, carbsMaxG: 22, fatMinG: 2, fatMaxG: 5, fibreMinG: 4, fibreMaxG: 6 },
+  { id: 'chilla-2', name: '2 Moong Dal Chillas', group: 'protein', kcalMin: 190, kcalMax: 260, proteinMinG: 11, proteinMaxG: 15, carbsMinG: 22, carbsMaxG: 30, fatMinG: 4, fatMaxG: 8, fibreMinG: 4, fibreMaxG: 6 },
+  { id: 'sprouts-1b', name: '1 Bowl Mixed Sprouts Chaat', group: 'protein', kcalMin: 110, kcalMax: 160, proteinMinG: 8, proteinMaxG: 12, carbsMinG: 16, carbsMaxG: 22, fatMinG: 1, fatMaxG: 3, fibreMinG: 5, fibreMaxG: 7 },
+  { id: 'paneer-75g', name: 'Paneer / Tofu Stir-Fry (75 g)', group: 'protein', kcalMin: 170, kcalMax: 240, proteinMinG: 12, proteinMaxG: 16, carbsMinG: 4, carbsMaxG: 8, fatMinG: 11, fatMaxG: 17, fibreMinG: 0, fibreMaxG: 2 },
+  { id: 'eggs-2', name: '2 Boiled Eggs', group: 'protein', kcalMin: 140, kcalMax: 165, proteinMinG: 12, proteinMaxG: 13, carbsMinG: 1, carbsMaxG: 2, fatMinG: 9, fatMaxG: 11, fibreMinG: 0, fibreMaxG: 0 },
+  { id: 'chicken-100g', name: 'Grilled Chicken / Fish (100 g)', group: 'protein', kcalMin: 150, kcalMax: 220, proteinMinG: 20, proteinMaxG: 26, carbsMinG: 0, carbsMaxG: 4, fatMinG: 5, fatMaxG: 11, fibreMinG: 0, fibreMaxG: 1 },
+  { id: 'curd-1b', name: '1 Bowl Plain Curd / Buttermilk', group: 'protein', kcalMin: 70, kcalMax: 110, proteinMinG: 4, proteinMaxG: 6, carbsMinG: 5, carbsMaxG: 8, fatMinG: 3, fatMaxG: 5, fibreMinG: 0, fibreMaxG: 0 },
+  { id: 'veg-sabzi', name: 'Mixed Seasonal Vegetable Sabzi', group: 'vegetables', kcalMin: 80, kcalMax: 140, proteinMinG: 2, proteinMaxG: 4, carbsMinG: 8, carbsMaxG: 14, fatMinG: 3, fatMaxG: 8, fibreMinG: 3, fibreMaxG: 6 },
+  { id: 'kachumber', name: 'Fresh Cucumber-Tomato-Carrot Salad', group: 'vegetables', kcalMin: 30, kcalMax: 55, proteinMinG: 1, proteinMaxG: 2, carbsMinG: 5, carbsMaxG: 9, fatMinG: 0, fatMaxG: 1, fibreMinG: 2, fibreMaxG: 4 },
+  { id: 'fruit-1', name: '1 Fresh Seasonal Fruit (Apple/Guava/Papaya)', group: 'vegetables', kcalMin: 55, kcalMax: 95, proteinMinG: 1, proteinMaxG: 2, carbsMinG: 12, carbsMaxG: 22, fatMinG: 0, fatMaxG: 1, fibreMinG: 3, fibreMaxG: 5 },
+  { id: 'nuts-10g', name: 'Almonds / Walnuts (10 g)', group: 'healthy_fats', kcalMin: 55, kcalMax: 70, proteinMinG: 2, proteinMaxG: 3, carbsMinG: 2, carbsMaxG: 3, fatMinG: 5, fatMaxG: 6, fibreMinG: 1, fibreMaxG: 2 },
+  { id: 'ghee-1t', name: '1 Tsp Ghee / Cooking Oil Topping', group: 'healthy_fats', kcalMin: 40, kcalMax: 50, proteinMinG: 0, proteinMaxG: 0, carbsMinG: 0, carbsMaxG: 0, fatMinG: 4, fatMaxG: 5, fibreMinG: 0, fibreMaxG: 0 },
+  { id: 'fried-snack', name: 'Fried Snack / Sweet Side', group: 'added_sugar_fried', kcalMin: 180, kcalMax: 320, proteinMinG: 2, proteinMaxG: 4, carbsMinG: 22, carbsMaxG: 36, fatMinG: 9, fatMaxG: 18, fibreMinG: 1, fibreMaxG: 2 },
 ];
+
+export interface FoodPlateSelection {
+  id: string;
+  multiplier?: number;
+}
 
 export interface FoodPlateAnalysis {
   visionModelAvailable: boolean;
   itemsCount: number;
   estimatedKcalRange: [number, number];
   estimatedProteinRangeG: [number, number];
+  estimatedCarbsRangeG: [number, number];
+  estimatedFatRangeG: [number, number];
+  estimatedFibreRangeG: [number, number];
+  groupCounts: Record<FoodGroupKey, number>;
   hasVegetables: boolean;
   hasProtein: boolean;
   hasWholeGrains: boolean;
@@ -87,37 +117,71 @@ export interface FoodPlateAnalysis {
   uncertaintyNotice: string;
 }
 
-export function analyseIndianFoodPlate(itemIds: string[]): FoodPlateAnalysis {
-  const selected = INDIAN_FOOD_ITEMS.filter((i) => itemIds.includes(i.id));
-  const kcalMin = selected.reduce((s, i) => s + i.kcalMin, 0);
-  const kcalMax = selected.reduce((s, i) => s + i.kcalMax, 0);
-  const proteinMin = selected.reduce((s, i) => s + i.proteinMinG, 0);
-  const proteinMax = selected.reduce((s, i) => s + i.proteinMaxG, 0);
+export function analyseIndianFoodPlate(
+  selections: Array<string | FoodPlateSelection>,
+  visionActive = false,
+): FoodPlateAnalysis {
+  const normalized = selections.map((s) =>
+    typeof s === 'string' ? { id: s, multiplier: 1 } : { id: s.id, multiplier: s.multiplier ?? 1 },
+  );
 
-  const hasVegetables = selected.some((i) => i.group === 'vegetables');
-  const hasProtein = selected.some((i) => i.group === 'protein');
-  const hasWholeGrains = selected.some((i) => i.group === 'whole_grains');
-  const hasFried = selected.some((i) => i.group === 'added_sugar_fried');
+  const selectedPairs = normalized
+    .map((sel) => {
+      const item = INDIAN_FOOD_ITEMS.find((i) => i.id === sel.id);
+      return item ? { item, mult: sel.multiplier } : null;
+    })
+    .filter((x): x is { item: FoodPlateItem; mult: number } => Boolean(x));
+
+  const sumRange = (minKey: keyof FoodPlateItem, maxKey: keyof FoodPlateItem): [number, number] => [
+    Math.round(selectedPairs.reduce((s, { item, mult }) => s + Number(item[minKey]) * mult, 0)),
+    Math.round(selectedPairs.reduce((s, { item, mult }) => s + Number(item[maxKey]) * mult, 0)),
+  ];
+
+  const groupCounts: Record<FoodGroupKey, number> = {
+    vegetables: 0,
+    protein: 0,
+    whole_grains: 0,
+    healthy_fats: 0,
+    added_sugar_fried: 0,
+  };
+  for (const { item } of selectedPairs) {
+    groupCounts[item.group] += 1;
+  }
+
+  const hasVegetables = groupCounts.vegetables > 0;
+  const hasProtein = groupCounts.protein > 0;
+  const hasWholeGrains = groupCounts.whole_grains > 0;
+  const hasFried = groupCounts.added_sugar_fried > 0;
 
   const recommendations: string[] = [];
-  if (!hasVegetables) recommendations.push('Add a generous portion of non-starchy vegetables or fresh salad for fibre and micronutrients.');
-  if (!hasProtein) recommendations.push('Include a protein source such as dal, sprouts, curd, paneer, or eggs for better satiety.');
-  if (hasFried) recommendations.push('Consider swapping fried or sugary sides with roasted chana, buttermilk, or fresh fruit.');
-  if (recommendations.length === 0 && selected.length > 0) {
-    recommendations.push('Good food-group balance across vegetables, protein, and grains.');
+  if (!hasVegetables && selectedPairs.length > 0) {
+    recommendations.push('Add non-starchy vegetables or fresh kachumber salad (aim for ~half your plate) for fibre and micronutrients.');
+  }
+  if (!hasProtein && selectedPairs.length > 0) {
+    recommendations.push('Include a protein source such as dal, sprouts, curd, paneer, or boiled eggs for better satiety.');
+  }
+  if (hasFried) {
+    recommendations.push('Consider swapping fried or sugary sides with roasted chana, buttermilk, or seasonal fruit.');
+  }
+  if (recommendations.length === 0 && selectedPairs.length > 0) {
+    recommendations.push('Good food-group balance across vegetables, protein, and whole grains.');
   }
 
   return {
-    visionModelAvailable: false,
-    itemsCount: selected.length,
-    estimatedKcalRange: [kcalMin, kcalMax],
-    estimatedProteinRangeG: [proteinMin, proteinMax],
+    visionModelAvailable: visionActive,
+    itemsCount: selectedPairs.length,
+    estimatedKcalRange: sumRange('kcalMin', 'kcalMax'),
+    estimatedProteinRangeG: sumRange('proteinMinG', 'proteinMaxG'),
+    estimatedCarbsRangeG: sumRange('carbsMinG', 'carbsMaxG'),
+    estimatedFatRangeG: sumRange('fatMinG', 'fatMaxG'),
+    estimatedFibreRangeG: sumRange('fibreMinG', 'fibreMaxG'),
+    groupCounts,
     hasVegetables,
     hasProtein,
     hasWholeGrains,
     recommendations,
     uncertaintyNotice:
-      'Automated photo-vision recognition is unavailable in zero-cost mode; approximate calorie and protein ranges are estimated from standard household portions and vary significantly with cooking oil and serving size.',
+      'Approximate calorie and macro ranges are estimated from standard Indian household portions (ICMR-NIN reference style) and vary significantly with hidden cooking oil, ghee, and serving size.',
   };
 }
 

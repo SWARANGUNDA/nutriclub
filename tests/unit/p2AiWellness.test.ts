@@ -14,6 +14,7 @@ import {
 } from '@/features/ai-wellness/engine/ocrExtractor';
 import { evaluateAiSafety } from '@/features/ai-wellness/engine/safetyGuardrails';
 import { analyseIndianFoodPlate, generateIndianWellnessMealPlan } from '@/features/ai-wellness/engine/wellnessTools';
+import { mapPredictionsToIndianFoodIds } from '@/features/ai-wellness/engine/foodVisionScanner';
 import { askWellnessAssistant } from '@/features/ai-wellness/providers/aiProvider';
 import { getP1Store } from '@/services/p1/p1SyntheticData';
 
@@ -96,10 +97,21 @@ describe('P2 AI Wellness Intelligence & Safety', () => {
     ).rejects.toThrow(/consent is withdrawn/);
   });
 
-  it('returns range-based food plate analysis with explicit vision-unavailable uncertainty', () => {
-    const plate = analyseIndianFoodPlate(['roti-2', 'dal-1b', 'veg-sabzi']);
-    expect(plate.visionModelAvailable).toBe(false);
+  it('returns macro ranges and maps on-device vision predictions to Indian plate items', () => {
+    const plate = analyseIndianFoodPlate([{ id: 'roti-2', multiplier: 1 }, { id: 'dal-1b', multiplier: 1.5 }, 'veg-sabzi']);
     expect(plate.estimatedKcalRange[1]).toBeGreaterThan(plate.estimatedKcalRange[0]);
-    expect(plate.uncertaintyNotice).toContain('approximate calorie and protein ranges');
+    expect(plate.estimatedCarbsRangeG[1]).toBeGreaterThan(0);
+    expect(plate.estimatedFatRangeG[1]).toBeGreaterThan(0);
+    expect(plate.estimatedFibreRangeG[1]).toBeGreaterThan(0);
+    expect(plate.uncertaintyNotice).toContain('Approximate calorie and macro ranges');
+
+    const mapped = mapPredictionsToIndianFoodIds([
+      { label: 'soup_bowl', probability: 0.42 },
+      { label: 'cucumber', probability: 0.25 },
+      { label: 'burrito', probability: 0.18 },
+    ]);
+    expect(mapped).toContain('dal-1b');
+    expect(mapped).toContain('kachumber');
+    expect(mapped).toContain('roti-2');
   });
 });
