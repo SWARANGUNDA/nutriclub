@@ -101,40 +101,48 @@ export function ClubAdminDashboard() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
+        <Card className="border-[#D4EDE0] bg-[#EEF9F3]">
           <CardHeader>
-            <CardDescription className="flex items-center gap-1.5">
-              <Users className="h-4 w-4 text-brand-primary" />
+            <CardDescription className="flex items-center gap-2 text-ink">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#D7F2E2] text-[#157F49]">
+                <Users className="h-4 w-4" />
+              </span>
               Active / Trial Customers
             </CardDescription>
-            <CardTitle className="text-2xl">{customersQuery.data?.length ?? 0}</CardTitle>
+            <CardTitle className="tabular-nums text-2xl">{customersQuery.data?.length ?? 0}</CardTitle>
           </CardHeader>
         </Card>
-        <Card>
+        <Card className="border-[#E3DBFA] bg-[#F4F1FE]">
           <CardHeader>
-            <CardDescription className="flex items-center gap-1.5">
-              <CalendarCheck2 className="h-4 w-4 text-brand-primary" />
+            <CardDescription className="flex items-center gap-2 text-ink">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E6DCFB] text-[#6D28D9]">
+                <CalendarCheck2 className="h-4 w-4" />
+              </span>
               Logged Attendance Visits
             </CardDescription>
-            <CardTitle className="text-2xl">{attendanceQuery.data?.length ?? 0}</CardTitle>
+            <CardTitle className="tabular-nums text-2xl">{attendanceQuery.data?.length ?? 0}</CardTitle>
           </CardHeader>
         </Card>
-        <Card>
+        <Card className="border-[#FDE1CA] bg-[#FFF4EB]">
           <CardHeader>
-            <CardDescription className="flex items-center gap-1.5">
-              <AlertTriangle className="h-4 w-4 text-semantic-warning" />
+            <CardDescription className="flex items-center gap-2 text-ink">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FDE6D0] text-[#D95D14]">
+                <AlertTriangle className="h-4 w-4" />
+              </span>
               Low-Stock Batches
             </CardDescription>
-            <CardTitle className="text-2xl">{lowStockCount}</CardTitle>
+            <CardTitle className="tabular-nums text-2xl">{lowStockCount}</CardTitle>
           </CardHeader>
         </Card>
-        <Card>
+        <Card className="border-[#D5E7FE] bg-[#EFF6FF]">
           <CardHeader>
-            <CardDescription className="flex items-center gap-1.5">
-              <Building2 className="h-4 w-4 text-brand-primary" />
+            <CardDescription className="flex items-center gap-2 text-ink">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#D9ECFF] text-[#0369A1]">
+                <Building2 className="h-4 w-4" />
+              </span>
               Pending UPI Verifications
             </CardDescription>
-            <CardTitle className="text-2xl">{pendingUpiCount}</CardTitle>
+            <CardTitle className="tabular-nums text-2xl">{pendingUpiCount}</CardTitle>
           </CardHeader>
         </Card>
       </div>

@@ -12,11 +12,20 @@ import {
 } from 'recharts';
 import {
   Activity,
+  ArrowRight,
+  Calendar,
   CalendarCheck2,
+  Coffee,
   Download,
-  FileSpreadsheet,
+  FileText,
+  Flame,
+  HeartPulse,
   QrCode,
   Scale,
+  TrendingDown,
+  TrendingUp,
+  Trophy,
+  X,
 } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
 import { p1Service } from '@/services/p1/p1Service';
@@ -30,19 +39,89 @@ import { useToast } from '@/components/shared/ToastProvider';
 import { PromotionalCarousel } from '@/features/offers/PromotionalCarousel';
 import type { BodyMeasurements, BodyReport } from '@/types/p1';
 
-const METRIC_OPTIONS: Array<{
+interface MetricMeta {
   key: keyof BodyMeasurements;
   label: string;
   unit: string;
-}> = [
-  { key: 'weightKg', label: 'Weight', unit: 'kg' },
-  { key: 'bmi', label: 'BMI', unit: '' },
-  { key: 'bodyFatPct', label: 'Body Fat', unit: '%' },
-  { key: 'visceralFat', label: 'Visceral Fat', unit: '' },
-  { key: 'subcutaneousFatPct', label: 'Subcutaneous Fat', unit: '%' },
-  { key: 'bmrKcal', label: 'BMR', unit: 'kcal' },
-  { key: 'metabolicAge', label: 'Metabolic Age', unit: 'yrs' },
-  { key: 'skeletalMusclePct', label: 'Skeletal Muscle', unit: '%' },
+  tileBg: string;
+  tileBorder: string;
+  iconBg: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const METRIC_OPTIONS: MetricMeta[] = [
+  {
+    key: 'weightKg',
+    label: 'Weight',
+    unit: 'kg',
+    tileBg: 'bg-[#EEF9F3]',
+    tileBorder: 'border-[#D4EDE0]',
+    iconBg: 'bg-[#D7F2E2] text-[#157F49]',
+    icon: Scale,
+  },
+  {
+    key: 'bmi',
+    label: 'BMI',
+    unit: '',
+    tileBg: 'bg-[#F4F1FE]',
+    tileBorder: 'border-[#E3DBFA]',
+    iconBg: 'bg-[#E6DCFB] text-[#6D28D9]',
+    icon: Activity,
+  },
+  {
+    key: 'bodyFatPct',
+    label: 'Body Fat',
+    unit: '%',
+    tileBg: 'bg-[#FFF4EB]',
+    tileBorder: 'border-[#FDE1CA]',
+    iconBg: 'bg-[#FDE6D0] text-[#D95D14]',
+    icon: Flame,
+  },
+  {
+    key: 'visceralFat',
+    label: 'Visceral Fat',
+    unit: '',
+    tileBg: 'bg-[#EFF6FF]',
+    tileBorder: 'border-[#D5E7FE]',
+    iconBg: 'bg-[#D9ECFF] text-[#0369A1]',
+    icon: HeartPulse,
+  },
+  {
+    key: 'subcutaneousFatPct',
+    label: 'Subcutaneous Fat',
+    unit: '%',
+    tileBg: 'bg-[#FFF5F5]',
+    tileBorder: 'border-[#FBDADA]',
+    iconBg: 'bg-[#FCE0E0] text-[#BE123C]',
+    icon: Flame,
+  },
+  {
+    key: 'bmrKcal',
+    label: 'BMR',
+    unit: 'kcal',
+    tileBg: 'bg-[#FEFCE8]',
+    tileBorder: 'border-[#FDEEA3]',
+    iconBg: 'bg-[#FEF0B2] text-[#A16207]',
+    icon: Activity,
+  },
+  {
+    key: 'metabolicAge',
+    label: 'Metabolic Age',
+    unit: 'yrs',
+    tileBg: 'bg-[#F0FDF9]',
+    tileBorder: 'border-[#CCF3E7]',
+    iconBg: 'bg-[#D2F5EA] text-[#0F766E]',
+    icon: Calendar,
+  },
+  {
+    key: 'skeletalMusclePct',
+    label: 'Skeletal Muscle',
+    unit: '%',
+    tileBg: 'bg-[#F3F4F6]',
+    tileBorder: 'border-[#E2E6EC]',
+    iconBg: 'bg-[#E5E7EB] text-[#374151]',
+    icon: Trophy,
+  },
 ];
 
 export function CustomerDashboard({
@@ -55,10 +134,13 @@ export function CustomerDashboard({
   const queryClient = useQueryClient();
 
   const [selectedMetric, setSelectedMetric] = React.useState<keyof BodyMeasurements>('weightKg');
+  const [showAllMetrics, setShowAllMetrics] = React.useState(false);
   const [rangeFilter, setRangeFilter] = React.useState<'all' | 'trial' | 'weekly' | 'monthly'>('all');
   const [baselineMode, setBaselineMode] = React.useState<'initial' | 'previous'>('initial');
   const [compareIds, setCompareIds] = React.useState<[string, string] | null>(null);
   const [inspectReport, setInspectReport] = React.useState<BodyReport | null>(null);
+  const [showAttendanceHistory, setShowAttendanceHistory] = React.useState(false);
+  const [showAllReports, setShowAllReports] = React.useState(false);
 
   const clubId = session?.activeClubId ?? '';
 
@@ -139,6 +221,21 @@ export function CustomerDashboard({
   }));
 
   const activeMetricMeta = METRIC_OPTIONS.find((m) => m.key === selectedMetric)!;
+  const currentMetricVal = currentReport ? currentReport.measurements[selectedMetric] : 0;
+  const baseMetricVal = baselineReport ? baselineReport.measurements[selectedMetric] : currentMetricVal;
+  const activeMetricDelta = Number((currentMetricVal - baseMetricVal).toFixed(2));
+  const activeMetricPct =
+    baseMetricVal !== 0 ? Number((((currentMetricVal - baseMetricVal) / baseMetricVal) * 100).toFixed(2)) : 0;
+
+  const visibleMetricCards = showAllMetrics ? METRIC_OPTIONS : METRIC_OPTIONS.slice(0, 4);
+
+  const totalServings = activeMembership ? activeMembership.f1Total : 30;
+  const remainingServings = activeMembership ? activeMembership.f1Remaining : 0;
+  const consumedServings = Math.max(0, totalServings - remainingServings);
+  const progressRatio = totalServings > 0 ? Math.min(1, consumedServings / totalServings) : 0;
+  const ringRadius = 40;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - progressRatio);
 
   const handleExportReport = (report: BodyReport) => {
     const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
@@ -158,35 +255,37 @@ export function CustomerDashboard({
         ]
       : null;
 
-  const f1Pct = activeMembership && activeMembership.f1Total > 0
-    ? Math.round((activeMembership.f1Remaining / activeMembership.f1Total) * 100)
-    : 0;
-  const afreshPct = activeMembership && activeMembership.afreshTotal > 0
-    ? Math.round((activeMembership.afreshRemaining / activeMembership.afreshTotal) * 100)
-    : 0;
+  const latestReport = reportsQuery.data?.[0];
 
   return (
-    <div className="space-y-8">
-      {/* Greeting Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-surface p-5 shadow-card">
+    <div className="space-y-6">
+      {/* Greeting Row */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">
+          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-[1.65rem]">
             Welcome, {session.user.fullName}
           </h1>
-          <p className="mt-0.5 text-sm text-ink-muted">
-            Goal:{' '}
-            <span className="font-medium capitalize text-brand-primary">
-              {(myCustomer?.wellnessGoal ?? 'general_wellness').replace('_', ' ')}
-            </span>{' '}
-            • Next body check-up:{' '}
-            <span className="font-medium text-ink">
-              {myCustomer?.nextCheckupDate ? formatShortDate(myCustomer.nextCheckupDate) : 'Schedule with coach'}
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-ink-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5 text-brand-secondary" />
+              Goal:{' '}
+              <strong className="capitalize text-ink">
+                {(myCustomer?.wellnessGoal ?? 'general_wellness').replace('_', ' ')}
+              </strong>
+            </span>
+            <span>•</span>
+            <span>
+              Next body check-up:{' '}
+              <strong className="text-ink">
+                {myCustomer?.nextCheckupDate ? formatShortDate(myCustomer.nextCheckupDate) : 'Schedule with coach'}
+              </strong>
             </span>
           </p>
         </div>
         {myCustomer && activeMembership ? (
           <Button
             size="lg"
+            className="rounded-xl bg-[#153F32] px-5 shadow-card hover:bg-[#0E2D23]"
             onClick={() => qrCheckInMutation.mutate()}
             disabled={qrCheckInMutation.isPending}
           >
@@ -199,332 +298,449 @@ export function CustomerDashboard({
       {/* Promotional Carousel (Offers & Challenges) */}
       {carouselSlot ?? <PromotionalCarousel />}
 
-      {/* STRICT SECTION 1: PROGRESS TRACKING */}
-      <section id="progress" aria-labelledby="progress-heading" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-tint text-brand-primary">
-              <Activity className="h-4 w-4" />
-            </span>
-            <h2 id="progress-heading" className="text-lg font-semibold text-ink">
-              1. Progress Tracking
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Filter progress timeframe"
-              value={rangeFilter}
-              onChange={(e) => setRangeFilter(e.target.value as typeof rangeFilter)}
-              className="h-9 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink"
-            >
-              <option value="all">All Readings</option>
-              <option value="trial">Trial (Day 1 vs Day 4)</option>
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-            </select>
-            <select
-              aria-label="Comparison baseline"
-              value={baselineMode}
-              onChange={(e) => setBaselineMode(e.target.value as typeof baselineMode)}
-              className="h-9 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink"
-            >
-              <option value="initial">Compare vs Initial</option>
-              <option value="previous">Compare vs Previous</option>
-            </select>
-          </div>
-        </div>
-
-        {reportsQuery.isLoading ? (
-          <Skeleton className="h-64 w-full" />
-        ) : reportsQuery.isError ? (
-          <ErrorState description="Unable to load body composition progress." onRetry={() => void reportsQuery.refetch()} />
-        ) : !currentReport ? (
-          <EmptyState
-            title="No body composition readings yet"
-            description="Complete your initial club body check-up to unlock interactive progress charts."
-          />
-        ) : (
-          <>
-            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-              {METRIC_OPTIONS.map((metric) => {
-                const currVal = currentReport.measurements[metric.key];
-                const baseVal = baselineReport ? baselineReport.measurements[metric.key] : currVal;
-                const delta = Number((currVal - baseVal).toFixed(2));
-                const interpretation = interpretMetricDelta(
-                  metric.key,
-                  delta,
-                  myCustomer?.wellnessGoal ?? 'general_wellness',
-                );
-                const isSelected = selectedMetric === metric.key;
-
-                return (
-                  <button
-                    key={metric.key}
-                    type="button"
-                    onClick={() => setSelectedMetric(metric.key)}
-                    className={`rounded-xl border p-4 text-left transition-all duration-150 ${
-                      isSelected
-                        ? 'border-brand-primary bg-brand-tint/45 ring-2 ring-brand-secondary/30 shadow-card'
-                        : 'border-line bg-surface hover:border-brand-secondary/40 hover:shadow-card'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-ink-muted">{metric.label}</span>
-                      <Badge
-                        variant={
-                          interpretation.tone === 'positive'
-                            ? 'success'
-                            : interpretation.tone === 'attention'
-                              ? 'warning'
-                              : 'outline'
-                        }
-                        className="tabular-nums"
-                      >
-                        {delta > 0 ? `+${delta}` : delta} {metric.unit}
-                      </Badge>
-                    </div>
-                    <p className="tabular-nums mt-2 text-2xl font-semibold tracking-tight text-ink">
-                      {currVal}{' '}
-                      <span className="text-xs font-normal text-ink-muted">{metric.unit}</span>
-                    </p>
-                    <p className="mt-1 text-[11px] leading-snug text-ink-muted">{interpretation.note}</p>
-                  </button>
-                );
-              })}
+      {/* STRICT 3 PRIMARY SECTIONS IN CLEAN ASYMMETRIC GRID */}
+      <div className="grid items-start gap-6 lg:grid-cols-12">
+        {/* SECTION 1: PROGRESS TRACKING (8 Columns) */}
+        <section
+          id="progress"
+          aria-labelledby="progress-heading"
+          className="rounded-2xl border border-[#DCE7E0] bg-white p-5 shadow-card lg:col-span-8"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
+            <div className="flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 text-brand-secondary" />
+              <h2 id="progress-heading" className="text-base font-bold text-ink">
+                1. Progress Tracking
+              </h2>
             </div>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span>
-                    {activeMetricMeta.label} Trend {activeMetricMeta.unit ? `(${activeMetricMeta.unit})` : ''}
-                  </span>
-                  <span className="text-xs font-normal text-ink-muted">
-                    Readings vary with hydration &amp; device conditions
-                  </span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={chartData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-                      <defs>
-                        <linearGradient id="emeraldTrend" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#29966C" stopOpacity={0.25} />
-                          <stop offset="95%" stopColor="#29966C" stopOpacity={0.01} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E1E8E4" />
-                      <XAxis dataKey="date" tick={{ fontSize: 12, fill: '#52665D' }} />
-                      <YAxis tick={{ fontSize: 12, fill: '#52665D' }} domain={['auto', 'auto']} />
-                      <Tooltip />
-                      <Area
-                        type="monotone"
-                        dataKey="value"
-                        name={activeMetricMeta.label}
-                        stroke="#153F32"
-                        strokeWidth={2.5}
-                        fill="url(#emeraldTrend)"
-                        dot={{ r: 4, fill: '#29966C', stroke: '#FFFFFF', strokeWidth: 2 }}
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
-              </CardContent>
-            </Card>
-          </>
-        )}
-      </section>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAllMetrics((v) => !v)}
+                className="rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-xs font-medium text-ink-muted hover:text-ink"
+              >
+                {showAllMetrics ? 'Top 4 Metrics' : 'All 8 Metrics'}
+              </button>
+              <select
+                aria-label="Filter progress timeframe"
+                value={rangeFilter}
+                onChange={(e) => setRangeFilter(e.target.value as typeof rangeFilter)}
+                className="h-8 rounded-lg border border-line bg-surface px-2.5 text-xs font-medium text-ink"
+              >
+                <option value="all">All Readings</option>
+                <option value="trial">Trial (Day 1 vs Day 4)</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+              </select>
+              <select
+                aria-label="Comparison baseline"
+                value={baselineMode}
+                onChange={(e) => setBaselineMode(e.target.value as typeof baselineMode)}
+                className="h-8 rounded-lg border border-line bg-surface px-2.5 text-xs font-medium text-ink"
+              >
+                <option value="initial">Compare vs Initial</option>
+                <option value="previous">Compare vs Previous</option>
+              </select>
+            </div>
+          </div>
 
-      {/* STRICT SECTION 2: ATTENDANCE TRACKING */}
-      <section id="attendance" aria-labelledby="attendance-heading" className="space-y-4">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-tint text-brand-primary">
-            <CalendarCheck2 className="h-4 w-4" />
-          </span>
-          <h2 id="attendance-heading" className="text-lg font-semibold text-ink">
-            2. Attendance &amp; Serving Balance
-          </h2>
-        </div>
+          {reportsQuery.isLoading ? (
+            <Skeleton className="h-64 w-full" />
+          ) : reportsQuery.isError ? (
+            <ErrorState
+              description="Unable to load body composition progress."
+              onRetry={() => void reportsQuery.refetch()}
+            />
+          ) : !currentReport ? (
+            <EmptyState
+              title="No body composition readings yet"
+              description="Complete your initial club body check-up to unlock interactive progress charts."
+            />
+          ) : (
+            <div className="space-y-5">
+              {/* Pastel Color-Coded Metric Tiles */}
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {visibleMetricCards.map((metric) => {
+                  const Icon = metric.icon;
+                  const currVal = currentReport.measurements[metric.key];
+                  const baseVal = baselineReport ? baselineReport.measurements[metric.key] : currVal;
+                  const delta = Number((currVal - baseVal).toFixed(2));
+                  const interpretation = interpretMetricDelta(
+                    metric.key,
+                    delta,
+                    myCustomer?.wellnessGoal ?? 'general_wellness',
+                  );
+                  const isSelected = selectedMetric === metric.key;
 
-        <div className="grid gap-5 lg:grid-cols-3">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>Active Membership</CardTitle>
-                {activeMembership ? (
-                  <Badge variant={activeMembership.paymentStatus === 'paid' ? 'success' : 'warning'}>
-                    {activeMembership.paymentStatus}
-                  </Badge>
-                ) : null}
+                  return (
+                    <button
+                      key={metric.key}
+                      type="button"
+                      onClick={() => setSelectedMetric(metric.key)}
+                      className={`rounded-xl border p-3.5 text-left transition-all ${metric.tileBg} ${metric.tileBorder} ${
+                        isSelected ? 'ring-2 ring-[#29966C] shadow-sm' : 'hover:shadow-sm'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-1.5">
+                        <div className="flex items-center gap-2">
+                          <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${metric.iconBg}`}>
+                            <Icon className="h-4 w-4" />
+                          </span>
+                          <div>
+                            <p className="text-xs font-medium text-ink-muted">{metric.label}</p>
+                            <p className="tabular-nums text-lg font-bold leading-tight text-ink">
+                              {currVal}
+                              {metric.unit ? (
+                                <span className="ml-0.5 text-xs font-normal text-ink-muted">{metric.unit}</span>
+                              ) : null}
+                            </p>
+                          </div>
+                        </div>
+                        <span
+                          className={`tabular-nums rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                            interpretation.tone === 'positive'
+                              ? 'bg-[#D6F3E2] text-[#146C43]'
+                              : interpretation.tone === 'attention'
+                                ? 'bg-[#FEF3C7] text-[#92400E]'
+                                : 'bg-white/80 text-ink-muted'
+                          }`}
+                        >
+                          {delta > 0 ? `+${delta}` : delta}
+                          {metric.unit}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
-              <CardDescription>
-                {activeMembership ? activeMembership.planName : 'No active membership'}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4 text-sm">
-              {activeMembership ? (
-                <>
-                  <div className="flex justify-between rounded-lg bg-canvas px-3 py-2 text-xs">
-                    <span className="text-ink-muted">Calendar Validity</span>
-                    <span className="font-semibold text-ink">
-                      {formatShortDate(activeMembership.startsOn)} – {formatShortDate(activeMembership.endsOn)}
+
+              {/* Trend Chart + Total Change Summary Card */}
+              <div className="grid items-stretch gap-4 md:grid-cols-12">
+                <div className="md:col-span-8">
+                  <div className="mb-2 flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-ink">
+                      {activeMetricMeta.label} Progress
+                    </h3>
+                    <span className="text-[11px] text-ink-muted">
+                      Varies with hydration &amp; measurement conditions
                     </span>
                   </div>
-
-                  <div className="space-y-1.5">
-                    <div className="flex justify-between text-xs">
-                      <span className="font-medium text-ink">Formula 1 Servings</span>
-                      <span className="tabular-nums font-semibold text-brand-primary">
-                        {activeMembership.f1Remaining} / {activeMembership.f1Total} left
-                      </span>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-line">
-                      <div
-                        className="h-full rounded-full bg-brand-primary transition-all"
-                        style={{ width: `${f1Pct}%` }}
-                      />
-                    </div>
+                  <div className="h-52 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={chartData} margin={{ top: 10, right: 14, left: -12, bottom: 0 }}>
+                        <defs>
+                          <linearGradient id="emeraldArea" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#22A05B" stopOpacity={0.28} />
+                            <stop offset="95%" stopColor="#22A05B" stopOpacity={0.02} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#E5EEE9" />
+                        <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#52665D' }} />
+                        <YAxis tick={{ fontSize: 11, fill: '#52665D' }} domain={['auto', 'auto']} />
+                        <Tooltip />
+                        <Area
+                          type="monotone"
+                          dataKey="value"
+                          name={activeMetricMeta.label}
+                          stroke="#22A05B"
+                          strokeWidth={2.5}
+                          fill="url(#emeraldArea)"
+                          dot={{ r: 4, fill: '#157F49', stroke: '#FFFFFF', strokeWidth: 2 }}
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
                   </div>
-
-                  <div className="space-y-1.5">
-                    <div className="flex justify-between text-xs">
-                      <span className="font-medium text-ink">Afresh Servings</span>
-                      <span className="tabular-nums font-semibold text-brand-secondary">
-                        {activeMembership.afreshRemaining} / {activeMembership.afreshTotal} left
-                      </span>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-line">
-                      <div
-                        className="h-full rounded-full bg-brand-secondary transition-all"
-                        style={{ width: `${afreshPct}%` }}
-                      />
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <p className="text-xs text-ink-muted">Ask your club administrator to activate a trial or monthly plan.</p>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card className="lg:col-span-2">
-            <CardHeader>
-              <CardTitle>Recent Check-In History</CardTitle>
-              <CardDescription>Each valid visit atomically updates your serving balance.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {attendanceQuery.isLoading ? (
-                <Skeleton className="h-28 w-full" />
-              ) : attendanceQuery.data && attendanceQuery.data.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-line text-ink-muted">
-                        <th className="py-2 pr-3 font-medium">Date</th>
-                        <th className="py-2 pr-3 font-medium">Method</th>
-                        <th className="py-2 pr-3 font-medium">Servings Used</th>
-                        <th className="py-2 font-medium">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line">
-                      {attendanceQuery.data.map((att) => (
-                        <tr key={att.id} className="hover:bg-canvas/60">
-                          <td className="py-2.5 pr-3 font-medium text-ink">{formatShortDate(att.checkInDate)}</td>
-                          <td className="py-2.5 pr-3 uppercase text-ink-muted">{att.method}</td>
-                          <td className="py-2.5 pr-3 text-ink-muted">
-                            {att.f1Deducted} F1, {att.afreshDeducted} Afresh
-                          </td>
-                          <td className="py-2.5">
-                            <Badge variant="success">{att.status}</Badge>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
                 </div>
-              ) : (
-                <EmptyState title="No attendance logged yet" description="Use the QR Check-In button when visiting the club." />
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </section>
 
-      {/* STRICT SECTION 3: BODY ANALYSIS REPORT HISTORY */}
-      <section id="reports" aria-labelledby="reports-heading" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-tint text-brand-primary">
-              <FileSpreadsheet className="h-4 w-4" />
-            </span>
-            <h2 id="reports-heading" className="text-lg font-semibold text-ink">
-              3. Body Analysis Report History
-            </h2>
-          </div>
-          {(reportsQuery.data?.length ?? 0) >= 2 ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                const list = reportsQuery.data!;
-                setCompareIds([list[list.length - 1]!.id, list[0]!.id]);
-              }}
-            >
-              <Scale className="h-4 w-4" />
-              Compare Initial vs Latest
-            </Button>
-          ) : null}
-        </div>
-
-        {reportsQuery.data && reportsQuery.data.length > 0 ? (
-          <Card>
-            <CardContent className="pt-5">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-line text-ink-muted">
-                      <th className="py-2 pr-3 font-medium">Date</th>
-                      <th className="py-2 pr-3 font-medium">Type</th>
-                      <th className="py-2 pr-3 font-medium">Weight</th>
-                      <th className="py-2 pr-3 font-medium">BMI</th>
-                      <th className="py-2 pr-3 font-medium">Body Fat</th>
-                      <th className="py-2 font-medium">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {reportsQuery.data.map((rep) => (
-                      <tr key={rep.id} className="hover:bg-canvas/60">
-                        <td className="py-2.5 pr-3 font-medium text-ink">{formatShortDate(rep.measuredAt)}</td>
-                        <td className="py-2.5 pr-3 capitalize">
-                          <Badge variant="outline">{rep.reportType}</Badge>
-                        </td>
-                        <td className="tabular-nums py-2.5 pr-3 font-medium text-ink">
-                          {rep.measurements.weightKg} kg
-                        </td>
-                        <td className="tabular-nums py-2.5 pr-3 text-ink">{rep.measurements.bmi}</td>
-                        <td className="tabular-nums py-2.5 pr-3 text-ink">{rep.measurements.bodyFatPct}%</td>
-                        <td className="flex flex-wrap gap-2 py-2.5">
-                          <Button size="sm" variant="outline" onClick={() => setInspectReport(rep)}>
-                            Details
-                          </Button>
-                          <Button size="sm" variant="secondary" asChild>
-                            <Link to={`/app/ai-wellness?reportId=${rep.id}`}>AI Explanation</Link>
-                          </Button>
-                          <Button size="sm" variant="ghost" onClick={() => handleExportReport(rep)}>
-                            <Download className="h-3.5 w-3.5" />
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                {/* Total Change Callout Card */}
+                <div className="flex flex-col justify-center rounded-2xl border border-[#D4EDE0] bg-[#EEF9F3] p-5 text-center md:col-span-4">
+                  <div className="mx-auto mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink">
+                    <Trophy className="h-4 w-4 text-[#D97706]" />
+                    Total Change
+                  </div>
+                  <p className="tabular-nums text-3xl font-bold tracking-tight text-ink">
+                    {activeMetricDelta > 0 ? `+${activeMetricDelta}` : activeMetricDelta} {activeMetricMeta.unit}
+                  </p>
+                  <div className="mt-3 inline-flex items-center justify-center gap-1 self-center rounded-full bg-[#D6F3E2] px-3 py-1 text-xs font-semibold text-[#146C43]">
+                    {activeMetricDelta <= 0 ? (
+                      <TrendingDown className="h-3.5 w-3.5" />
+                    ) : (
+                      <TrendingUp className="h-3.5 w-3.5" />
+                    )}
+                    {Math.abs(activeMetricPct)}% vs {baselineMode}
+                  </div>
+                </div>
               </div>
+            </div>
+          )}
+        </section>
+
+        {/* RIGHT STACK: SECTION 2 (ATTENDANCE) + SECTION 3 (BODY ANALYSIS REPORTS) */}
+        <div className="space-y-6 lg:col-span-4">
+          {/* SECTION 2: ATTENDANCE & SERVING BALANCE */}
+          <section
+            id="attendance"
+            aria-labelledby="attendance-heading"
+            className="rounded-2xl border border-[#DCE7E0] bg-white p-5 shadow-card"
+          >
+            <div className="flex items-center justify-between pb-4">
+              <div className="flex items-center gap-2">
+                <CalendarCheck2 className="h-4 w-4 text-brand-secondary" />
+                <h2 id="attendance-heading" className="text-base font-bold text-ink">
+                  2. Attendance &amp; Serving Balance
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAttendanceHistory(true)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-brand-secondary hover:underline"
+              >
+                View History <ArrowRight className="h-3 w-3" />
+              </button>
+            </div>
+
+            {activeMembership ? (
+              <div className="flex items-center gap-4">
+                {/* Circular Progress Ring */}
+                <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
+                  <svg className="h-24 w-24 -rotate-90" viewBox="0 0 96 96">
+                    <circle
+                      cx="48"
+                      cy="48"
+                      r={ringRadius}
+                      fill="none"
+                      stroke="#E5EFE9"
+                      strokeWidth="9"
+                    />
+                    <circle
+                      cx="48"
+                      cy="48"
+                      r={ringRadius}
+                      fill="none"
+                      stroke="#22A05B"
+                      strokeWidth="9"
+                      strokeLinecap="round"
+                      strokeDasharray={ringCircumference}
+                      strokeDashoffset={ringOffset}
+                    />
+                  </svg>
+                  <div className="absolute text-center">
+                    <span className="tabular-nums text-base font-bold text-ink">
+                      {consumedServings} / {totalServings}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="min-w-0 flex-1 space-y-2 text-xs">
+                  <div>
+                    <p className="truncate font-semibold text-ink">{activeMembership.planName}</p>
+                    <p className="text-[11px] text-ink-muted">Formula 1 + Afresh ({activeMembership.f1Total} Days)</p>
+                  </div>
+                  <div className="flex items-center justify-between text-ink-muted">
+                    <span className="flex items-center gap-1">
+                      <Coffee className="h-3.5 w-3.5 text-brand-secondary" />
+                      Servings Consumed
+                    </span>
+                    <strong className="tabular-nums text-ink">{consumedServings}</strong>
+                  </div>
+                  <div className="flex items-center justify-between text-ink-muted">
+                    <span className="flex items-center gap-1">
+                      <Coffee className="h-3.5 w-3.5 text-brand-primary" />
+                      Remaining (F1 / Afresh)
+                    </span>
+                    <strong className="tabular-nums text-ink">
+                      {activeMembership.f1Remaining} / {activeMembership.afreshRemaining}
+                    </strong>
+                  </div>
+                  <div className="flex items-center justify-between text-ink-muted">
+                    <span className="flex items-center gap-1">
+                      <Calendar className="h-3.5 w-3.5 text-ink-subtle" />
+                      Validity
+                    </span>
+                    <strong className="text-ink">{formatShortDate(activeMembership.endsOn)}</strong>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-ink-muted">No active membership found. Contact your club admin.</p>
+            )}
+          </section>
+
+          {/* SECTION 3: BODY ANALYSIS REPORT HISTORY */}
+          <section
+            id="reports"
+            aria-labelledby="reports-heading"
+            className="rounded-2xl border border-[#DCE7E0] bg-white p-5 shadow-card"
+          >
+            <div className="flex items-center justify-between pb-4">
+              <div className="flex items-center gap-2">
+                <FileText className="h-4 w-4 text-brand-secondary" />
+                <h2 id="reports-heading" className="text-base font-bold text-ink">
+                  3. Body Analysis Report History
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAllReports(true)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-brand-secondary hover:underline"
+              >
+                View All <ArrowRight className="h-3 w-3" />
+              </button>
+            </div>
+
+            {latestReport ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#D4EDE0] bg-[#F1FAF5] p-3.5">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-brand-primary shadow-sm">
+                      <FileText className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold text-ink">Latest Report</p>
+                      <p className="text-xs text-ink-muted">
+                        {formatShortDate(latestReport.measuredAt)} • {latestReport.measurements.weightKg} kg
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setInspectReport(latestReport)}
+                    className="inline-flex items-center gap-1 rounded-full bg-[#DDF2E6] px-3 py-1.5 text-xs font-semibold text-brand-primary hover:bg-[#CCEAD9]"
+                  >
+                    View Report <ArrowRight className="h-3 w-3" />
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" className="flex-1" asChild>
+                    <Link to={`/app/ai-wellness?reportId=${latestReport.id}`}>AI Explanation</Link>
+                  </Button>
+                  {(reportsQuery.data?.length ?? 0) >= 2 ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => {
+                        const list = reportsQuery.data!;
+                        setCompareIds([list[list.length - 1]!.id, list[0]!.id]);
+                      }}
+                    >
+                      <Scale className="h-3.5 w-3.5" />
+                      Compare
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            ) : (
+              <EmptyState title="No reports yet" description="Recorded check-ups appear here." />
+            )}
+          </section>
+        </div>
+      </div>
+
+      {/* Attendance History Modal */}
+      {showAttendanceHistory ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px]">
+          <Card className="w-full max-w-xl shadow-elevated">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Attendance &amp; Serving History</CardTitle>
+                <CardDescription>Each check-in atomically deducts membership servings.</CardDescription>
+              </div>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setShowAttendanceHistory(false)}
+                className="rounded-md p-1.5 text-ink-muted hover:bg-canvas"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </CardHeader>
+            <CardContent className="max-h-80 overflow-y-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-line text-ink-muted">
+                    <th className="py-2 pr-3 font-medium">Date</th>
+                    <th className="py-2 pr-3 font-medium">Method</th>
+                    <th className="py-2 pr-3 font-medium">Servings Used</th>
+                    <th className="py-2 font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {(attendanceQuery.data ?? []).map((att) => (
+                    <tr key={att.id}>
+                      <td className="py-2 pr-3 font-medium text-ink">{formatShortDate(att.checkInDate)}</td>
+                      <td className="py-2 pr-3 uppercase text-ink-muted">{att.method}</td>
+                      <td className="py-2 pr-3 text-ink-muted">
+                        {att.f1Deducted} F1, {att.afreshDeducted} Afresh
+                      </td>
+                      <td className="py-2">
+                        <Badge variant="success">{att.status}</Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </CardContent>
           </Card>
-        ) : null}
-      </section>
+        </div>
+      ) : null}
+
+      {/* Full Report History Modal */}
+      {showAllReports ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px]">
+          <Card className="w-full max-w-2xl shadow-elevated">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>All Body Analysis Reports</CardTitle>
+                <CardDescription>Compare historical reports, inspect values, or export JSON.</CardDescription>
+              </div>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setShowAllReports(false)}
+                className="rounded-md p-1.5 text-ink-muted hover:bg-canvas"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </CardHeader>
+            <CardContent className="max-h-96 overflow-y-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-line text-ink-muted">
+                    <th className="py-2 pr-3 font-medium">Date</th>
+                    <th className="py-2 pr-3 font-medium">Type</th>
+                    <th className="py-2 pr-3 font-medium">Weight</th>
+                    <th className="py-2 pr-3 font-medium">BMI</th>
+                    <th className="py-2 font-medium">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {(reportsQuery.data ?? []).map((rep) => (
+                    <tr key={rep.id}>
+                      <td className="py-2.5 pr-3 font-medium text-ink">{formatShortDate(rep.measuredAt)}</td>
+                      <td className="py-2.5 pr-3 capitalize">
+                        <Badge variant="outline">{rep.reportType}</Badge>
+                      </td>
+                      <td className="tabular-nums py-2.5 pr-3">{rep.measurements.weightKg} kg</td>
+                      <td className="tabular-nums py-2.5 pr-3">{rep.measurements.bmi}</td>
+                      <td className="flex gap-2 py-2.5">
+                        <Button size="sm" variant="outline" onClick={() => setInspectReport(rep)}>
+                          Details
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => handleExportReport(rep)}>
+                          <Download className="h-3.5 w-3.5" />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </CardContent>
+          </Card>
+        </div>
+      ) : null}
 
       {/* Inspect Report Modal */}
       {inspectReport ? (
@@ -539,18 +755,20 @@ export function CustomerDashboard({
             <CardContent className="space-y-3 text-sm">
               <div className="grid grid-cols-2 gap-2.5">
                 {METRIC_OPTIONS.map((m) => (
-                  <div key={m.key} className="rounded-lg bg-canvas px-3 py-2">
+                  <div key={m.key} className={`rounded-xl border p-2.5 ${m.tileBg} ${m.tileBorder}`}>
                     <p className="text-xs text-ink-muted">{m.label}</p>
-                    <p className="tabular-nums font-semibold text-ink">
+                    <p className="tabular-nums font-bold text-ink">
                       {inspectReport.measurements[m.key]} {m.unit}
                     </p>
                   </div>
                 ))}
               </div>
-              <div className="flex justify-end pt-2">
-                <Button variant="outline" onClick={() => setInspectReport(null)}>
-                  Close
+              <div className="flex justify-end gap-2 pt-2">
+                <Button variant="outline" onClick={() => handleExportReport(inspectReport)}>
+                  <Download className="h-4 w-4" />
+                  Export JSON
                 </Button>
+                <Button onClick={() => setInspectReport(null)}>Close</Button>
               </div>
             </CardContent>
           </Card>

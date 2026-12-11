@@ -41,30 +41,30 @@ export function SuperAdminOverviewPage() {
       {stats ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
+            <Card className="border-[#D5E7FE] bg-[#EFF6FF]">
               <CardHeader>
                 <CardDescription>Total / Active Clubs</CardDescription>
-                <CardTitle className="text-2xl">
+                <CardTitle className="tabular-nums text-2xl">
                   {stats.totalClubs} / {stats.activeClubs}
                 </CardTitle>
               </CardHeader>
             </Card>
-            <Card>
+            <Card className="border-[#D4EDE0] bg-[#EEF9F3]">
               <CardHeader>
                 <CardDescription>Monthly Recurring Revenue (MRR)</CardDescription>
-                <CardTitle className="text-2xl text-brand-primary">{formatPaiseToInr(stats.mrrPaise)}</CardTitle>
+                <CardTitle className="tabular-nums text-2xl text-brand-primary">{formatPaiseToInr(stats.mrrPaise)}</CardTitle>
               </CardHeader>
             </Card>
-            <Card>
+            <Card className="border-[#E3DBFA] bg-[#F4F1FE]">
               <CardHeader>
                 <CardDescription>Annual Recurring Revenue (ARR)</CardDescription>
-                <CardTitle className="text-2xl">{formatPaiseToInr(stats.arrPaise)}</CardTitle>
+                <CardTitle className="tabular-nums text-2xl">{formatPaiseToInr(stats.arrPaise)}</CardTitle>
               </CardHeader>
             </Card>
-            <Card>
+            <Card className="border-[#FDE1CA] bg-[#FFF4EB]">
               <CardHeader>
                 <CardDescription>Infrastructure Usage (DB/Storage &amp; AI)</CardDescription>
-                <CardTitle className="text-lg">
+                <CardTitle className="tabular-nums text-lg">
                   {stats.totalStorageMb} MB • {stats.totalAiCalls} AI calls
                 </CardTitle>
               </CardHeader>
