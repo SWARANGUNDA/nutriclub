@@ -7,12 +7,13 @@ import { AppShell } from '@/components/layout/AppShell';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 import { LoginPage, RegisterPage } from '@/features/auth/AuthPages';
 import { PrivacyConsentPage, ProfilePage, SupportPage } from '@/features/compliance/CompliancePages';
-import {
-  ClubAdminShell,
-  CustomerDashboardShell,
-  PublicLandingShell,
-  SuperAdminShell,
-} from '@/features/p0-shells/RoleHomePages';
+import { PublicLandingShell, SuperAdminShell } from '@/features/p0-shells/RoleHomePages';
+import { CustomerDashboard } from '@/features/dashboard/CustomerDashboard';
+import { ClubAdminDashboard } from '@/features/dashboard/ClubAdminDashboard';
+import { ProductsPage } from '@/features/products/ProductsPage';
+import { CoachNetworkPage } from '@/features/coaches/CoachNetworkPage';
+import { ClubManagementPage } from '@/features/management/ClubManagementPage';
+import { ClubBusinessPage } from '@/features/business/ClubBusinessPage';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 
 const queryClient = new QueryClient({
@@ -66,9 +67,9 @@ export function App() {
                 {/* Customer & Coach Routes */}
                 <Route element={<ProtectedRoute allowedRoles={['customer', 'coach']} />}>
                   <Route element={<AppShell mode="authenticated" />}>
-                    <Route path="/app/dashboard" element={<CustomerDashboardShell />} />
+                    <Route path="/app/dashboard" element={<CustomerDashboard />} />
                     <Route path="/app/ai-wellness" element={<StagePlaceholder title="AI Wellness Hub" phase="Stage 3 (P2)" />} />
-                    <Route path="/app/products" element={<StagePlaceholder title="Verified Product Catalogue" phase="Stage 2 (P1)" />} />
+                    <Route path="/app/products" element={<ProductsPage />} />
                     <Route path="/app/stories" element={<StagePlaceholder title="Result Stories" phase="Stage 4 (P3)" />} />
                   </Route>
                 </Route>
@@ -76,16 +77,16 @@ export function App() {
                 {/* Coach-only Route */}
                 <Route element={<ProtectedRoute allowedRoles={['coach']} />}>
                   <Route element={<AppShell mode="authenticated" />}>
-                    <Route path="/app/network" element={<StagePlaceholder title="My Coach Network & Assigned Customers" phase="Stage 2 (P1)" />} />
+                    <Route path="/app/network" element={<CoachNetworkPage />} />
                   </Route>
                 </Route>
 
                 {/* Club Admin Routes */}
                 <Route element={<ProtectedRoute allowedRoles={['club_admin']} />}>
                   <Route element={<AppShell mode="authenticated" />}>
-                    <Route path="/admin/dashboard" element={<ClubAdminShell />} />
-                    <Route path="/admin/management" element={<StagePlaceholder title="Club Operations Management" phase="Stage 2 (P1)" />} />
-                    <Route path="/admin/business" element={<StagePlaceholder title="Confidential Business & Financials" phase="Stage 2 (P1)" />} />
+                    <Route path="/admin/dashboard" element={<ClubAdminDashboard />} />
+                    <Route path="/admin/management" element={<ClubManagementPage />} />
+                    <Route path="/admin/business" element={<ClubBusinessPage />} />
                     <Route path="/admin/community" element={<StagePlaceholder title="Offers, Challenges, Leads & Stories" phase="Stage 4 (P3)" />} />
                   </Route>
                 </Route>
