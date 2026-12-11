@@ -7,8 +7,12 @@ export default {
       colors: {
         brand: {
           primary: '#153F32',
+          deep: '#0E2D23',
           secondary: '#29966C',
+          emerald: '#34B383',
           tint: '#EAF5F0',
+          gold: '#C89236',
+          goldTint: '#FEF7E7',
         },
         canvas: '#F6F8F7',
         surface: '#FFFFFF',
@@ -17,7 +21,7 @@ export default {
           muted: '#52665D',
           subtle: '#7B8E85',
         },
-        line: '#E1E8E4',
+        line: '#DCE5E0',
         semantic: {
           success: '#1E8E5A',
           warning: '#C77D0A',
@@ -35,7 +39,12 @@ export default {
           'sans-serif',
         ],
       },
+      boxShadow: {
+        card: '0 1px 3px rgba(21, 63, 50, 0.05), 0 6px 20px -8px rgba(21, 63, 50, 0.08)',
+        elevated: '0 4px 12px rgba(21, 63, 50, 0.07), 0 18px 36px -12px rgba(21, 63, 50, 0.14)',
+      },
       borderRadius: {
+        xl: '0.875rem',
         lg: '0.625rem',
         md: '0.5rem',
         sm: '0.375rem',

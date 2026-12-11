@@ -1,5 +1,13 @@
 # SVH 360 — Changelog
 
+## [1.1.0-ui] — Visual Design Upgrade & Studio Photography (2026-12-11)
+### Added & Improved
+- Generated and bundled local studio photography in `public/images/` (`hero-wellness.jpg`, `product-formula1.jpg`, `product-afresh.jpg`, `product-protein.jpg`, `carousel-plate.jpg`).
+- Upgraded `ProductsPage.tsx` with 4:3 product photo cards, category filter pills, MRP highlight cards, nutrition quick-tags, and a two-column verified detail modal.
+- Upgraded `PublicPages.tsx` with a split editorial Hero, 3-step wellness journey cards, studio product preview strip, and elevated Result Stories cards.
+- Upgraded `PromotionalCarousel.tsx` with split campaign imagery, warm-gold accent badges, and forest-emerald gradients.
+- Upgraded `CustomerDashboard.tsx` with emerald AreaChart gradient trends, Formula 1 & Afresh serving progress bars, tabular-numeral metric cards, and polished modals.
+
 ## [1.0.0-pilot] — Stage 6: Validation & Pilot Readiness (2026-12-11)
 ### Added
 - Route-level `React.lazy` code splitting and Vite `manualChunks` vendor optimization (`vendor-react`, `vendor-query-forms`, `vendor-charts`, `vendor-supabase`).

@@ -2,9 +2,9 @@ import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -158,20 +158,27 @@ export function CustomerDashboard({
         ]
       : null;
 
+  const f1Pct = activeMembership && activeMembership.f1Total > 0
+    ? Math.round((activeMembership.f1Remaining / activeMembership.f1Total) * 100)
+    : 0;
+  const afreshPct = activeMembership && activeMembership.afreshTotal > 0
+    ? Math.round((activeMembership.afreshRemaining / activeMembership.afreshTotal) * 100)
+    : 0;
+
   return (
-    <div className="space-y-6">
-      {/* Greeting */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-8">
+      {/* Greeting Banner */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-surface p-5 shadow-card">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink">
             Welcome, {session.user.fullName}
           </h1>
-          <p className="text-sm text-ink-muted">
+          <p className="mt-0.5 text-sm text-ink-muted">
             Goal:{' '}
-            <span className="font-medium capitalize text-ink">
+            <span className="font-medium capitalize text-brand-primary">
               {(myCustomer?.wellnessGoal ?? 'general_wellness').replace('_', ' ')}
             </span>{' '}
-            • Next check-up:{' '}
+            • Next body check-up:{' '}
             <span className="font-medium text-ink">
               {myCustomer?.nextCheckupDate ? formatShortDate(myCustomer.nextCheckupDate) : 'Schedule with coach'}
             </span>
@@ -179,6 +186,7 @@ export function CustomerDashboard({
         </div>
         {myCustomer && activeMembership ? (
           <Button
+            size="lg"
             onClick={() => qrCheckInMutation.mutate()}
             disabled={qrCheckInMutation.isPending}
           >
@@ -194,8 +202,10 @@ export function CustomerDashboard({
       {/* STRICT SECTION 1: PROGRESS TRACKING */}
       <section id="progress" aria-labelledby="progress-heading" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Activity className="h-5 w-5 text-brand-primary" />
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-tint text-brand-primary">
+              <Activity className="h-4 w-4" />
+            </span>
             <h2 id="progress-heading" className="text-lg font-semibold text-ink">
               1. Progress Tracking
             </h2>
@@ -206,7 +216,7 @@ export function CustomerDashboard({
               aria-label="Filter progress timeframe"
               value={rangeFilter}
               onChange={(e) => setRangeFilter(e.target.value as typeof rangeFilter)}
-              className="h-9 rounded-md border border-line bg-surface px-2.5 text-xs text-ink"
+              className="h-9 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink"
             >
               <option value="all">All Readings</option>
               <option value="trial">Trial (Day 1 vs Day 4)</option>
@@ -217,7 +227,7 @@ export function CustomerDashboard({
               aria-label="Comparison baseline"
               value={baselineMode}
               onChange={(e) => setBaselineMode(e.target.value as typeof baselineMode)}
-              className="h-9 rounded-md border border-line bg-surface px-2.5 text-xs text-ink"
+              className="h-9 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink"
             >
               <option value="initial">Compare vs Initial</option>
               <option value="previous">Compare vs Previous</option>
@@ -236,7 +246,7 @@ export function CustomerDashboard({
           />
         ) : (
           <>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
               {METRIC_OPTIONS.map((metric) => {
                 const currVal = currentReport.measurements[metric.key];
                 const baseVal = baselineReport ? baselineReport.measurements[metric.key] : currVal;
@@ -253,13 +263,13 @@ export function CustomerDashboard({
                     key={metric.key}
                     type="button"
                     onClick={() => setSelectedMetric(metric.key)}
-                    className={`rounded-lg border p-4 text-left transition-colors ${
+                    className={`rounded-xl border p-4 text-left transition-all duration-150 ${
                       isSelected
-                        ? 'border-brand-primary bg-brand-tint/40'
-                        : 'border-line bg-surface hover:bg-canvas'
+                        ? 'border-brand-primary bg-brand-tint/45 ring-2 ring-brand-secondary/30 shadow-card'
+                        : 'border-line bg-surface hover:border-brand-secondary/40 hover:shadow-card'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium text-ink-muted">{metric.label}</span>
                       <Badge
                         variant={
@@ -269,14 +279,16 @@ export function CustomerDashboard({
                               ? 'warning'
                               : 'outline'
                         }
+                        className="tabular-nums"
                       >
                         {delta > 0 ? `+${delta}` : delta} {metric.unit}
                       </Badge>
                     </div>
-                    <p className="mt-2 text-2xl font-semibold text-ink">
-                      {currVal} <span className="text-xs font-normal text-ink-muted">{metric.unit}</span>
+                    <p className="tabular-nums mt-2 text-2xl font-semibold tracking-tight text-ink">
+                      {currVal}{' '}
+                      <span className="text-xs font-normal text-ink-muted">{metric.unit}</span>
                     </p>
-                    <p className="mt-1 text-[11px] text-ink-muted">{interpretation.note}</p>
+                    <p className="mt-1 text-[11px] leading-snug text-ink-muted">{interpretation.note}</p>
                   </button>
                 );
               })}
@@ -284,32 +296,39 @@ export function CustomerDashboard({
 
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center justify-between text-sm">
+                <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-sm">
                   <span>
                     {activeMetricMeta.label} Trend {activeMetricMeta.unit ? `(${activeMetricMeta.unit})` : ''}
                   </span>
                   <span className="text-xs font-normal text-ink-muted">
-                    Readings vary with hydration & device conditions
+                    Readings vary with hydration &amp; device conditions
                   </span>
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={chartData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+                    <AreaChart data={chartData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id="emeraldTrend" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#29966C" stopOpacity={0.25} />
+                          <stop offset="95%" stopColor="#29966C" stopOpacity={0.01} />
+                        </linearGradient>
+                      </defs>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E1E8E4" />
                       <XAxis dataKey="date" tick={{ fontSize: 12, fill: '#52665D' }} />
                       <YAxis tick={{ fontSize: 12, fill: '#52665D' }} domain={['auto', 'auto']} />
                       <Tooltip />
-                      <Line
+                      <Area
                         type="monotone"
                         dataKey="value"
                         name={activeMetricMeta.label}
                         stroke="#153F32"
                         strokeWidth={2.5}
-                        dot={{ r: 4, fill: '#29966C' }}
+                        fill="url(#emeraldTrend)"
+                        dot={{ r: 4, fill: '#29966C', stroke: '#FFFFFF', strokeWidth: 2 }}
                       />
-                    </LineChart>
+                    </AreaChart>
                   </ResponsiveContainer>
                 </div>
               </CardContent>
@@ -320,47 +339,68 @@ export function CustomerDashboard({
 
       {/* STRICT SECTION 2: ATTENDANCE TRACKING */}
       <section id="attendance" aria-labelledby="attendance-heading" className="space-y-4">
-        <div className="flex items-center gap-2">
-          <CalendarCheck2 className="h-5 w-5 text-brand-primary" />
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-tint text-brand-primary">
+            <CalendarCheck2 className="h-4 w-4" />
+          </span>
           <h2 id="attendance-heading" className="text-lg font-semibold text-ink">
-            2. Attendance & Serving Balance
+            2. Attendance &amp; Serving Balance
           </h2>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-5 lg:grid-cols-3">
           <Card>
             <CardHeader>
-              <CardTitle>Active Membership</CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle>Active Membership</CardTitle>
+                {activeMembership ? (
+                  <Badge variant={activeMembership.paymentStatus === 'paid' ? 'success' : 'warning'}>
+                    {activeMembership.paymentStatus}
+                  </Badge>
+                ) : null}
+              </div>
               <CardDescription>
                 {activeMembership ? activeMembership.planName : 'No active membership'}
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3 text-sm">
+            <CardContent className="space-y-4 text-sm">
               {activeMembership ? (
                 <>
-                  <div className="flex justify-between">
-                    <span className="text-ink-muted">Validity</span>
-                    <span className="font-medium text-ink">
+                  <div className="flex justify-between rounded-lg bg-canvas px-3 py-2 text-xs">
+                    <span className="text-ink-muted">Calendar Validity</span>
+                    <span className="font-semibold text-ink">
                       {formatShortDate(activeMembership.startsOn)} – {formatShortDate(activeMembership.endsOn)}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-ink-muted">Formula 1 Servings</span>
-                    <Badge variant="default">
-                      {activeMembership.f1Remaining} / {activeMembership.f1Total} left
-                    </Badge>
+
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-xs">
+                      <span className="font-medium text-ink">Formula 1 Servings</span>
+                      <span className="tabular-nums font-semibold text-brand-primary">
+                        {activeMembership.f1Remaining} / {activeMembership.f1Total} left
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-line">
+                      <div
+                        className="h-full rounded-full bg-brand-primary transition-all"
+                        style={{ width: `${f1Pct}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-ink-muted">Afresh Servings</span>
-                    <Badge variant="default">
-                      {activeMembership.afreshRemaining} / {activeMembership.afreshTotal} left
-                    </Badge>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-ink-muted">Payment Status</span>
-                    <Badge variant={activeMembership.paymentStatus === 'paid' ? 'success' : 'warning'}>
-                      {activeMembership.paymentStatus}
-                    </Badge>
+
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-xs">
+                      <span className="font-medium text-ink">Afresh Servings</span>
+                      <span className="tabular-nums font-semibold text-brand-secondary">
+                        {activeMembership.afreshRemaining} / {activeMembership.afreshTotal} left
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-line">
+                      <div
+                        className="h-full rounded-full bg-brand-secondary transition-all"
+                        style={{ width: `${afreshPct}%` }}
+                      />
+                    </div>
                   </div>
                 </>
               ) : (
@@ -390,13 +430,13 @@ export function CustomerDashboard({
                     </thead>
                     <tbody className="divide-y divide-line">
                       {attendanceQuery.data.map((att) => (
-                        <tr key={att.id}>
-                          <td className="py-2 pr-3 font-medium text-ink">{formatShortDate(att.checkInDate)}</td>
-                          <td className="py-2 pr-3 uppercase text-ink-muted">{att.method}</td>
-                          <td className="py-2 pr-3 text-ink-muted">
+                        <tr key={att.id} className="hover:bg-canvas/60">
+                          <td className="py-2.5 pr-3 font-medium text-ink">{formatShortDate(att.checkInDate)}</td>
+                          <td className="py-2.5 pr-3 uppercase text-ink-muted">{att.method}</td>
+                          <td className="py-2.5 pr-3 text-ink-muted">
                             {att.f1Deducted} F1, {att.afreshDeducted} Afresh
                           </td>
-                          <td className="py-2">
+                          <td className="py-2.5">
                             <Badge variant="success">{att.status}</Badge>
                           </td>
                         </tr>
@@ -415,8 +455,10 @@ export function CustomerDashboard({
       {/* STRICT SECTION 3: BODY ANALYSIS REPORT HISTORY */}
       <section id="reports" aria-labelledby="reports-heading" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <FileSpreadsheet className="h-5 w-5 text-brand-primary" />
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-tint text-brand-primary">
+              <FileSpreadsheet className="h-4 w-4" />
+            </span>
             <h2 id="reports-heading" className="text-lg font-semibold text-ink">
               3. Body Analysis Report History
             </h2>
@@ -453,17 +495,21 @@ export function CustomerDashboard({
                   </thead>
                   <tbody className="divide-y divide-line">
                     {reportsQuery.data.map((rep) => (
-                      <tr key={rep.id}>
+                      <tr key={rep.id} className="hover:bg-canvas/60">
                         <td className="py-2.5 pr-3 font-medium text-ink">{formatShortDate(rep.measuredAt)}</td>
-                        <td className="py-2.5 pr-3 capitalize text-ink-muted">{rep.reportType}</td>
-                        <td className="py-2.5 pr-3 text-ink">{rep.measurements.weightKg} kg</td>
-                        <td className="py-2.5 pr-3 text-ink">{rep.measurements.bmi}</td>
-                        <td className="py-2.5 pr-3 text-ink">{rep.measurements.bodyFatPct}%</td>
+                        <td className="py-2.5 pr-3 capitalize">
+                          <Badge variant="outline">{rep.reportType}</Badge>
+                        </td>
+                        <td className="tabular-nums py-2.5 pr-3 font-medium text-ink">
+                          {rep.measurements.weightKg} kg
+                        </td>
+                        <td className="tabular-nums py-2.5 pr-3 text-ink">{rep.measurements.bmi}</td>
+                        <td className="tabular-nums py-2.5 pr-3 text-ink">{rep.measurements.bodyFatPct}%</td>
                         <td className="flex flex-wrap gap-2 py-2.5">
                           <Button size="sm" variant="outline" onClick={() => setInspectReport(rep)}>
                             Details
                           </Button>
-                          <Button size="sm" variant="outline" asChild>
+                          <Button size="sm" variant="secondary" asChild>
                             <Link to={`/app/ai-wellness?reportId=${rep.id}`}>AI Explanation</Link>
                           </Button>
                           <Button size="sm" variant="ghost" onClick={() => handleExportReport(rep)}>
@@ -482,22 +528,20 @@ export function CustomerDashboard({
 
       {/* Inspect Report Modal */}
       {inspectReport ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
-          <Card className="w-full max-w-lg">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px]">
+          <Card className="w-full max-w-lg shadow-elevated">
             <CardHeader>
-              <CardTitle>
-                Body Report ({formatShortDate(inspectReport.measuredAt)})
-              </CardTitle>
+              <CardTitle>Body Report ({formatShortDate(inspectReport.measuredAt)})</CardTitle>
               <CardDescription>
                 Device: {inspectReport.deviceModel} • Recorded by {inspectReport.recordedBy}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 {METRIC_OPTIONS.map((m) => (
-                  <div key={m.key} className="rounded bg-canvas px-3 py-2">
+                  <div key={m.key} className="rounded-lg bg-canvas px-3 py-2">
                     <p className="text-xs text-ink-muted">{m.label}</p>
-                    <p className="font-semibold text-ink">
+                    <p className="tabular-nums font-semibold text-ink">
                       {inspectReport.measurements[m.key]} {m.unit}
                     </p>
                   </div>
@@ -515,8 +559,8 @@ export function CustomerDashboard({
 
       {/* Comparison Modal */}
       {comparedPair && comparedPair[0] && comparedPair[1] ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
-          <Card className="w-full max-w-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px]">
+          <Card className="w-full max-w-xl shadow-elevated">
             <CardHeader>
               <CardTitle>Report Comparison</CardTitle>
               <CardDescription>
@@ -541,13 +585,13 @@ export function CustomerDashboard({
                     return (
                       <tr key={m.key}>
                         <td className="py-2 font-medium text-ink">{m.label}</td>
-                        <td className="py-2 text-ink-muted">
+                        <td className="tabular-nums py-2 text-ink-muted">
                           {base} {m.unit}
                         </td>
-                        <td className="py-2 text-ink">
+                        <td className="tabular-nums py-2 text-ink">
                           {curr} {m.unit}
                         </td>
-                        <td className="py-2 font-medium text-brand-primary">
+                        <td className="tabular-nums py-2 font-semibold text-brand-primary">
                           {diff > 0 ? `+${diff}` : diff} {m.unit}
                         </td>
                       </tr>

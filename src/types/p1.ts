@@ -129,6 +129,7 @@ export interface ProductItem {
   category: string;
   name: string;
   description: string;
+  imageUrl: string;
   mrpPaise: number;
   ingredientsText: string;
   nutritionPerServing: Record<string, string>;

@@ -68,9 +68,10 @@ export function ResultStoriesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Community Result Stories</h1>
-        <p className="text-sm text-ink-muted">
+      <div className="rounded-xl border border-[#CBE0D5] bg-gradient-to-r from-[#153F32] to-[#1F5C49] p-6 text-white shadow-card">
+        <Badge className="mb-2 border-white/20 bg-white/10 text-white">Verified Member Voices</Badge>
+        <h1 className="text-2xl font-semibold tracking-tight">Community Result Stories</h1>
+        <p className="mt-1 text-sm text-white/80">
           Authentic, moderated member experiences published only with explicit consent.
         </p>
       </div>
@@ -80,17 +81,20 @@ export function ResultStoriesPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {stories.map((story) => (
-            <Card key={story.id}>
+            <Card key={story.id} className="border-l-4 border-l-brand-secondary transition-shadow hover:shadow-elevated">
               <CardHeader>
                 <div className="flex items-center justify-between gap-2">
                   <Badge variant="outline">{story.clubName}</Badge>
-                  <span className="flex items-center gap-1 text-xs font-medium text-semantic-warning">
+                  <span className="flex items-center gap-1 rounded-full bg-brand-goldTint px-2.5 py-0.5 text-xs font-semibold text-[#92400E]">
                     <Star className="h-3.5 w-3.5 fill-current" />
                     {story.rating}/5
                   </span>
                 </div>
-                <CardTitle className="pt-2">{story.title}</CardTitle>
-                <CardDescription>
+                <CardTitle className="pt-2 text-lg">{story.title}</CardTitle>
+                <CardDescription className="flex items-center gap-2 pt-0.5">
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-tint text-[11px] font-semibold text-brand-primary">
+                    {story.authorDisplayName.charAt(0).toUpperCase()}
+                  </span>
                   {story.authorDisplayName} • {formatShortDate(story.createdAt)}
                 </CardDescription>
               </CardHeader>
