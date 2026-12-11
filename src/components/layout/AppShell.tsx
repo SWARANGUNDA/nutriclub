@@ -356,13 +356,32 @@ export function AppShell({ mode }: { mode: 'public' | 'authenticated' }) {
                               {t('profileMenu.membership')}
                             </DropdownMenu.Item>
                             <DropdownMenu.Item
-                              onSelect={() => navigate('/account/profile#payments')}
+                              onSelect={() => navigate('/account/payments')}
                               className="cursor-pointer rounded-lg px-2.5 py-1.5 pl-8 text-sm text-ink outline-none hover:bg-brand-tint/40"
                             >
                               {t('profileMenu.payments')}
                             </DropdownMenu.Item>
+                            <DropdownMenu.Item
+                              onSelect={() => navigate('/account/challenges')}
+                              className="cursor-pointer rounded-lg px-2.5 py-1.5 pl-8 text-sm text-ink outline-none hover:bg-brand-tint/40"
+                            >
+                              {t('profileMenu.challenges')}
+                            </DropdownMenu.Item>
+                            <DropdownMenu.Item
+                              onSelect={() => navigate('/account/offers')}
+                              className="cursor-pointer rounded-lg px-2.5 py-1.5 pl-8 text-sm text-ink outline-none hover:bg-brand-tint/40"
+                            >
+                              {t('profileMenu.offers')}
+                            </DropdownMenu.Item>
                           </>
                         )}
+                        <DropdownMenu.Item
+                          onSelect={() => navigate('/account/settings')}
+                          className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-ink outline-none hover:bg-brand-tint/40"
+                        >
+                          <Settings className="h-4 w-4 text-ink-muted" />
+                          {t('profileMenu.settings')}
+                        </DropdownMenu.Item>
                         <DropdownMenu.Item
                           onSelect={() => navigate('/account/support')}
                           className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-ink outline-none hover:bg-brand-tint/40"

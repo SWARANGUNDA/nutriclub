@@ -597,6 +597,22 @@ export function AdminComplianceConsole() {
     enabled: Boolean(session && session.activeRole === 'club_admin' && session.activeClubId),
   });
 
+  const dataRequestsQueueQuery = useQuery({
+    queryKey: ['admin-data-requests', session?.activeClubId],
+    queryFn: () => p0Service.getDataRequests(session!.activeClubId!, session!.user.id, 'club_admin'),
+    enabled: Boolean(session && session.activeRole === 'club_admin' && session.activeClubId),
+  });
+
+  const resolveRequestMutation = useMutation({
+    mutationFn: ({ requestId, status }: { requestId: string; status: 'completed' | 'rejected' }) =>
+      p0Service.resolveDataRequest(session!.activeClubId!, session!.activeRole, requestId, status),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-data-requests', session?.activeClubId] });
+      void queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
+      toast({ title: 'Data request updated', variant: 'success' });
+    },
+  });
+
   const updateRetentionMutation = useMutation({
     mutationFn: ({ category, days, purge }: { category: 'body_reports' | 'financial_records'; days: number; purge: boolean }) =>
       p0Service.updateRetentionPolicy(session!.activeClubId!, session!.activeRole, category, days, purge),
@@ -647,6 +663,52 @@ export function AdminComplianceConsole() {
                 ) : null}
               </div>
             ))}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {session.activeRole === 'club_admin' ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Member Data Export &amp; Deletion Queue</CardTitle>
+            <CardDescription>Process DPDP member data requests with audit trail logging.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2.5 text-xs">
+            {(dataRequestsQueueQuery.data ?? []).length === 0 ? (
+              <p className="text-ink-muted">No pending member data requests.</p>
+            ) : (
+              (dataRequestsQueueQuery.data ?? []).map((req) => (
+                <div key={req.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-canvas p-3">
+                  <div>
+                    <span className="font-semibold uppercase text-ink">{req.requestType}</span> • {req.reason} (
+                    {formatDateTime(req.createdAt)})
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={req.status === 'completed' ? 'success' : req.status === 'rejected' ? 'error' : 'warning'}>
+                      {req.status}
+                    </Badge>
+                    {req.status === 'pending' ? (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => resolveRequestMutation.mutate({ requestId: req.id, status: 'completed' })}
+                        >
+                          Complete
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => resolveRequestMutation.mutate({ requestId: req.id, status: 'rejected' })}
+                        >
+                          Reject
+                        </Button>
+                      </>
+                    ) : null}
+                  </div>
+                </div>
+              ))
+            )}
           </CardContent>
         </Card>
       ) : null}

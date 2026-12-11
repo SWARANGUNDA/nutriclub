@@ -11,6 +11,7 @@ import type {
   AttendanceRecord,
   BodyMeasurements,
   BodyReport,
+  CoachFollowUp,
   CoachRecord,
   CommissionRecord,
   CommissionRule,
@@ -100,12 +101,72 @@ export const p1Service = {
     return record;
   },
 
-  // ---- Coaches ----
+  // ---- Coaches & Follow-ups ----
   async listCoaches(clubId: string, role: Exclude<AppRole, 'public'>): Promise<CoachRecord[]> {
     if (role === 'super_admin' || role === 'customer') {
       throw new Error('Access denied: Coach directory unavailable for this role.');
     }
     return getP1Store().coaches.filter((c) => c.clubId === clubId);
+  },
+
+  async toggleCoachPermission(
+    clubId: string,
+    role: Exclude<AppRole, 'public'>,
+    coachId: string,
+    field: 'canRecordAttendance' | 'canAddReports',
+  ): Promise<CoachRecord> {
+    assertClubAdmin(role);
+    const coach = getP1Store().coaches.find((c) => c.id === coachId && c.clubId === clubId);
+    if (!coach) throw new Error('Coach not found');
+    coach[field] = !coach[field];
+    return { ...coach };
+  },
+
+  async listCoachFollowUps(
+    clubId: string,
+    actorUserId: string,
+    role: Exclude<AppRole, 'public'>,
+  ): Promise<CoachFollowUp[]> {
+    if (role !== 'coach' && role !== 'club_admin') throw new Error('Access denied');
+    const store = getP1Store();
+    if (role === 'club_admin') return store.coachFollowUps.filter((f) => f.clubId === clubId);
+    const coach = store.coaches.find((c) => c.clubId === clubId && c.userId === actorUserId);
+    if (!coach) return [];
+    return store.coachFollowUps.filter((f) => f.clubId === clubId && f.coachId === coach.id);
+  },
+
+  async addCoachFollowUp(
+    clubId: string,
+    actorUserId: string,
+    role: Exclude<AppRole, 'public'>,
+    customerId: string,
+    dueDate: string,
+    note: string,
+  ): Promise<CoachFollowUp> {
+    if (role !== 'coach' && role !== 'club_admin') throw new Error('Access denied');
+    const store = getP1Store();
+    const coach = store.coaches.find((c) => c.clubId === clubId && c.userId === actorUserId) ?? store.coaches.find((c) => c.clubId === clubId);
+    const customer = store.customers.find((c) => c.id === customerId && c.clubId === clubId);
+    if (!coach || !customer) throw new Error('Coach or customer not found');
+    const item: CoachFollowUp = {
+      id: `cfu-${crypto.randomUUID().slice(0, 8)}`,
+      clubId,
+      coachId: coach.id,
+      customerId,
+      customerName: customer.fullName,
+      dueDate,
+      note: note.trim(),
+      completed: false,
+    };
+    store.coachFollowUps.unshift(item);
+    return item;
+  },
+
+  async toggleCoachFollowUp(clubId: string, followUpId: string): Promise<CoachFollowUp> {
+    const item = getP1Store().coachFollowUps.find((f) => f.id === followUpId && f.clubId === clubId);
+    if (!item) throw new Error('Follow-up not found');
+    item.completed = !item.completed;
+    return { ...item };
   },
 
   // ---- Memberships ----
@@ -297,6 +358,45 @@ export const p1Service = {
     return record;
   },
 
+  async correctAttendance(
+    clubId: string,
+    actorUserId: string,
+    role: Exclude<AppRole, 'public'>,
+    attendanceId: string,
+    status: 'corrected' | 'voided',
+    reason: string,
+  ): Promise<AttendanceRecord> {
+    assertClubAdmin(role);
+    if (reason.trim().length < 4) throw new Error('Correction reason is required (min 4 characters).');
+    const store = getP1Store();
+    const record = store.attendance.find((a) => a.id === attendanceId && a.clubId === clubId);
+    if (!record) throw new Error('Attendance record not found');
+    if (record.status === 'voided') throw new Error('Attendance record is already voided.');
+
+    if (status === 'voided') {
+      const mem = store.memberships.find((m) => m.id === record.membershipId && m.clubId === clubId);
+      if (mem) {
+        mem.f1Remaining += record.f1Deducted;
+        mem.afreshRemaining += record.afreshDeducted;
+      }
+    }
+    record.status = status;
+    record.notes = `${status.toUpperCase()}: ${reason.trim()}`;
+
+    getSyntheticDb().auditLogs.unshift({
+      id: `al-${crypto.randomUUID().slice(0, 8)}`,
+      clubId,
+      actorUserId,
+      actorName: 'Club Admin',
+      action: `attendance.${status}`,
+      entityType: 'attendance',
+      entityId: record.id,
+      metadata: { reason: reason.trim() },
+      createdAt: new Date().toISOString(),
+    });
+    return { ...record };
+  },
+
   // ---- Body Analysis Reports & Revisions ----
   async listBodyReports(
     clubId: string,
@@ -417,6 +517,68 @@ export const p1Service = {
   // ---- Products & Batch Inventory ----
   async listProducts(clubId: string): Promise<ProductItem[]> {
     return getP1Store().products.filter((p) => p.clubId === clubId);
+  },
+
+  async createProduct(
+    clubId: string,
+    role: Exclude<AppRole, 'public'>,
+    input: {
+      sku: string;
+      category: string;
+      name: string;
+      description: string;
+      mrpRupees: number;
+      ingredientsText: string;
+      usageInstructions: string;
+      allergensText: string;
+    },
+  ): Promise<ProductItem> {
+    assertClubAdmin(role);
+    const product: ProductItem = {
+      id: `prod-${crypto.randomUUID().slice(0, 8)}`,
+      clubId,
+      sku: input.sku.trim(),
+      category: input.category.trim(),
+      name: input.name.trim(),
+      description: input.description.trim(),
+      imageUrl: '/images/product-formula1.jpg',
+      mrpPaise: rupeesToPaise(input.mrpRupees),
+      ingredientsText: input.ingredientsText.trim(),
+      nutritionPerServing: { serving: 'Refer to physical pack label' },
+      usageInstructions: input.usageInstructions.trim(),
+      allergensText: input.allergensText.trim(),
+      isVerified: true,
+      isAvailable: true,
+    };
+    getP1Store().products.unshift(product);
+    return product;
+  },
+
+  async createBatch(
+    clubId: string,
+    role: Exclude<AppRole, 'public'>,
+    input: {
+      productId: string;
+      batchCode: string;
+      expiryDate: string;
+      quantityOnHand: number;
+      lowStockThreshold: number;
+      unitCostRupees: number;
+    },
+  ): Promise<ProductBatch> {
+    assertClubAdmin(role);
+    const batch: ProductBatch = {
+      id: `batch-${crypto.randomUUID().slice(0, 8)}`,
+      clubId,
+      productId: input.productId,
+      batchCode: input.batchCode.trim(),
+      expiryDate: input.expiryDate,
+      quantityOnHand: Math.max(0, Math.trunc(input.quantityOnHand)),
+      lowStockThreshold: Math.max(0, Math.trunc(input.lowStockThreshold)),
+      unitCostPaise: rupeesToPaise(input.unitCostRupees),
+    };
+    getP1Store().batches.unshift(batch);
+    return batch;
   },
 
   async listInventoryBatches(clubId: string, role: Exclude<AppRole, 'public'>): Promise<ProductBatch[]> {

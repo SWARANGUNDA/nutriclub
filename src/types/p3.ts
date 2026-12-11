@@ -43,6 +43,8 @@ export interface ResultStory {
   storyText: string;
   rating: number;
   hasPhotos: boolean;
+  beforePhotoDataUrl?: string;
+  afterPhotoDataUrl?: string;
   moderationStatus: 'pending' | 'approved' | 'rejected' | 'withdrawn';
   reportedCount: number;
   createdAt: string;

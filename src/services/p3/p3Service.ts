@@ -195,6 +195,15 @@ function hasStoryConsent(clubId: string, userId: string): boolean {
   return Boolean(latest?.granted);
 }
 
+function hasPhotoConsent(clubId: string, userId: string): boolean {
+  const consents = getSyntheticDb().consents.filter(
+    (c) => c.clubId === clubId && c.userId === userId && c.category === 'before_after_photos',
+  );
+  if (consents.length === 0) return false;
+  const latest = [...consents].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  return Boolean(latest?.granted);
+}
+
 const UNSAFE_CHALLENGE_PATTERN = /\b(rapid\s*weight\s*loss|crash\s*diet|lose\s+\d+\s*kg\s+in\s+\d+\s*days|starvation)\b/i;
 
 export const p3Service = {
@@ -282,6 +291,53 @@ export const p3Service = {
     return enrollment;
   },
 
+  async listUserRedeemedOffers(clubId: string, userId: string): Promise<Array<ClubOffer & { redeemedAt: string }>> {
+    const store = getP3Store();
+    return store.offerRedemptions
+      .filter((r) => r.userId === userId)
+      .map((r) => {
+        const offer = store.offers.find((o) => o.id === r.offerId && o.clubId === clubId);
+        return offer ? { ...offer, redeemedAt: r.redeemedAt } : null;
+      })
+      .filter((x): x is ClubOffer & { redeemedAt: string } => Boolean(x));
+  },
+
+  async listUserChallenges(
+    clubId: string,
+    userId: string,
+  ): Promise<Array<ClubChallenge & { enrolled: boolean; progressPct: number; completed: boolean }>> {
+    const store = getP3Store();
+    return store.challenges
+      .filter((c) => c.clubId === clubId && c.isActive)
+      .map((c) => {
+        const enr = store.enrollments.find((e) => e.challengeId === c.id && e.userId === userId);
+        return {
+          ...c,
+          enrolled: Boolean(enr),
+          progressPct: enr?.progressPct ?? 0,
+          completed: enr?.completed ?? false,
+        };
+      });
+  },
+
+  async updateChallengeProgress(
+    clubId: string,
+    challengeId: string,
+    userId: string,
+    progressPct: number,
+  ): Promise<ChallengeEnrollment> {
+    const store = getP3Store();
+    const chal = store.challenges.find((c) => c.id === challengeId && c.clubId === clubId);
+    if (!chal) throw new Error('Challenge not found');
+    let enr = store.enrollments.find((e) => e.challengeId === challengeId && e.userId === userId);
+    if (!enr) {
+      enr = await this.enrollInChallenge(clubId, challengeId, userId);
+    }
+    enr.progressPct = Math.max(0, Math.min(100, Math.round(progressPct)));
+    enr.completed = enr.progressPct >= 100;
+    return { ...enr };
+  },
+
   // Result Stories (Consent-Gated & Moderated)
   async listPublishedStories(clubId?: string): Promise<ResultStory[]> {
     return getP3Store().stories.filter(
@@ -305,9 +361,15 @@ export const p3Service = {
     title: string;
     storyText: string;
     rating: number;
+    beforePhotoDataUrl?: string;
+    afterPhotoDataUrl?: string;
   }): Promise<ResultStory> {
     if (/\b(cured?\s+diabetes|guaranteed\s+loss|stopped\s+medicine)\b/i.test(params.storyText)) {
       throw new Error('Unsupported medical or guaranteed transformation claims cannot be submitted.');
+    }
+    const wantsPhotos = Boolean(params.beforePhotoDataUrl || params.afterPhotoDataUrl);
+    if (wantsPhotos && !hasPhotoConsent(params.clubId, params.userId)) {
+      throw new Error('Before-and-after photos require explicit Before-and-After Photographs consent in Privacy & Consent.');
     }
     const story: ResultStory = {
       id: `story-${crypto.randomUUID().slice(0, 8)}`,
@@ -318,13 +380,26 @@ export const p3Service = {
       title: params.title,
       storyText: params.storyText,
       rating: params.rating,
-      hasPhotos: false,
+      hasPhotos: wantsPhotos,
+      beforePhotoDataUrl: params.beforePhotoDataUrl,
+      afterPhotoDataUrl: params.afterPhotoDataUrl,
       moderationStatus: 'pending',
       reportedCount: 0,
       createdAt: new Date().toISOString(),
     };
     getP3Store().stories.unshift(story);
     return story;
+  },
+
+  async listMyStories(clubId: string, userId: string): Promise<ResultStory[]> {
+    return getP3Store().stories.filter((s) => s.clubId === clubId && s.userId === userId);
+  },
+
+  async withdrawOwnStory(clubId: string, userId: string, storyId: string): Promise<ResultStory> {
+    const story = getP3Store().stories.find((s) => s.id === storyId && s.clubId === clubId && s.userId === userId);
+    if (!story) throw new Error('Story not found');
+    story.moderationStatus = 'withdrawn';
+    return { ...story };
   },
 
   async moderateStory(
@@ -394,6 +469,21 @@ export const p3Service = {
     const lead = getP3Store().leads.find((l) => l.id === leadId && l.clubId === clubId);
     if (!lead) throw new Error('Lead not found');
     lead.status = status;
+    return { ...lead };
+  },
+
+  async assignLeadCoach(
+    clubId: string,
+    role: Exclude<AppRole, 'public'>,
+    leadId: string,
+    coachId: string | null,
+    notes?: string,
+  ): Promise<LeadRecord> {
+    if (role !== 'club_admin' && role !== 'coach') throw new Error('Access denied');
+    const lead = getP3Store().leads.find((l) => l.id === leadId && l.clubId === clubId);
+    if (!lead) throw new Error('Lead not found');
+    lead.assignedCoachId = coachId;
+    if (notes !== undefined) lead.notes = notes;
     return { ...lead };
   },
 

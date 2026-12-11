@@ -1,5 +1,14 @@
 # SVH 360 — Changelog
 
+## [1.3.0] — Complete P0–P4 UI Workflows & QR/Calendar/Revision Suite (2026-12-11)
+### Added
+- **P0**: Client-side WebP compression (`imageCompression.ts`), Club Admin DPDP Data Request resolution queue (`CompliancePages.tsx`), and dedicated profile menu views (`AccountSubPages.tsx`: `/account/challenges`, `/account/offers`, `/account/payments`, `/account/settings`).
+- **P1**: Scannable QR Code cards (`QrCodeCard.tsx` via `qrcode`) for Customer Check-In Pass and Club Reception Desk; monthly Attendance Calendar grid + Club Admin void/correction workflow restoring servings; Body Report Revision modal with mandatory reason + WebP slip compression; Coach permission toggles, downline view, and follow-up reminders; Add Verified Product & Receive Stock Batch forms; Coach Payout recording & payout history in `ClubBusinessPage.tsx`.
+- **P2**: Save OCR-confirmed body report directly to member history (`AiWellnessPage.tsx`) + SaaS AI entitlement check.
+- **P3**: WebP before-and-after photo uploads gated by `before_after_photos` consent + My Stories withdrawal (`ResultStoriesPage.tsx`); Lead Coach assignment + scannable Referral QR Invitation Card (`AdminCommunityPage.tsx`).
+- **P4**: Self-serve Club Onboarding form (`/onboard-club`, `ClubOnboardingPage.tsx`) and SaaS plan entitlement gating (`p4Service.getClubEntitlements`).
+- Added unit/integration test suite `tests/unit/p0p4CompletedWorkflows.test.ts` (32 total tests passing).
+
 ## [1.2.0-ui] — Reference-Aligned Visual Polish & Color Palette (2026-12-11)
 ### Changed
 - Added subtle botanical radial-gradient canvas backdrop (`index.css`).

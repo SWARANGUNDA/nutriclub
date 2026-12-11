@@ -37,6 +37,7 @@ import { Badge } from '@/components/ui/Badge';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
 import { useToast } from '@/components/shared/ToastProvider';
 import { PromotionalCarousel } from '@/features/offers/PromotionalCarousel';
+import { QrCodeCard } from '@/components/shared/QrCodeCard';
 import type { BodyMeasurements, BodyReport } from '@/types/p1';
 
 interface MetricMeta {
@@ -141,6 +142,7 @@ export function CustomerDashboard({
   const [inspectReport, setInspectReport] = React.useState<BodyReport | null>(null);
   const [showAttendanceHistory, setShowAttendanceHistory] = React.useState(false);
   const [showAllReports, setShowAllReports] = React.useState(false);
+  const [showQrPass, setShowQrPass] = React.useState(false);
 
   const clubId = session?.activeClubId ?? '';
 
@@ -283,15 +285,26 @@ export function CustomerDashboard({
           </p>
         </div>
         {myCustomer && activeMembership ? (
-          <Button
-            size="lg"
-            className="rounded-xl bg-[#153F32] px-5 shadow-card hover:bg-[#0E2D23]"
-            onClick={() => qrCheckInMutation.mutate()}
-            disabled={qrCheckInMutation.isPending}
-          >
-            <QrCode className="h-4 w-4" />
-            {qrCheckInMutation.isPending ? 'Recording...' : 'Today QR Check-In'}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="lg"
+              variant="outline"
+              className="rounded-xl"
+              onClick={() => setShowQrPass(true)}
+            >
+              <QrCode className="h-4 w-4" />
+              My Check-In QR Pass
+            </Button>
+            <Button
+              size="lg"
+              className="rounded-xl bg-[#153F32] px-5 shadow-card hover:bg-[#0E2D23]"
+              onClick={() => qrCheckInMutation.mutate()}
+              disabled={qrCheckInMutation.isPending}
+            >
+              <QrCode className="h-4 w-4" />
+              {qrCheckInMutation.isPending ? 'Recording...' : 'Today QR Check-In'}
+            </Button>
+          </div>
         ) : null}
       </div>
 
@@ -639,13 +652,13 @@ export function CustomerDashboard({
         </div>
       </div>
 
-      {/* Attendance History Modal */}
+      {/* Attendance History + Monthly Calendar Modal */}
       {showAttendanceHistory ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px]">
           <Card className="w-full max-w-xl shadow-elevated">
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
-                <CardTitle>Attendance &amp; Serving History</CardTitle>
+                <CardTitle>Attendance Calendar &amp; Serving History</CardTitle>
                 <CardDescription>Each check-in atomically deducts membership servings.</CardDescription>
               </div>
               <button
@@ -657,7 +670,32 @@ export function CustomerDashboard({
                 <X className="h-4 w-4" />
               </button>
             </CardHeader>
-            <CardContent className="max-h-80 overflow-y-auto">
+            <CardContent className="max-h-[75vh] space-y-4 overflow-y-auto">
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-subtle">
+                  December 2026 Check-In Calendar
+                </p>
+                <div className="grid grid-cols-7 gap-1.5 text-center text-xs">
+                  {Array.from({ length: 31 }, (_, i) => {
+                    const dayStr = `2026-12-${String(i + 1).padStart(2, '0')}`;
+                    const match = (attendanceQuery.data ?? []).find((a) => a.checkInDate === dayStr);
+                    return (
+                      <div
+                        key={dayStr}
+                        className={`rounded-lg border py-1.5 font-medium tabular-nums ${
+                          match?.status === 'present'
+                            ? 'border-[#157F49] bg-[#D6F3E2] text-[#146C43]'
+                            : match?.status === 'voided'
+                              ? 'border-[#F5C2C7] bg-[#FFF5F5] text-semantic-error line-through'
+                              : 'border-line bg-canvas text-ink-muted'
+                        }`}
+                      >
+                        {i + 1}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-line text-ink-muted">
@@ -682,6 +720,33 @@ export function CustomerDashboard({
                   ))}
                 </tbody>
               </table>
+            </CardContent>
+          </Card>
+        </div>
+      ) : null}
+
+      {/* Member QR Check-In Pass Modal */}
+      {showQrPass && myCustomer ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px]">
+          <Card className="w-full max-w-sm shadow-elevated">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle>Club Check-In QR Pass</CardTitle>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setShowQrPass(false)}
+                className="rounded-md p-1.5 text-ink-muted hover:bg-canvas"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </CardHeader>
+            <CardContent>
+              <QrCodeCard
+                value={`svh360://checkin?club=${clubId}&member=${myCustomer.customerCode}`}
+                title={myCustomer.fullName}
+                subtitle="Scan at club reception or tap Today QR Check-In"
+                codeLabel={myCustomer.customerCode}
+              />
             </CardContent>
           </Card>
         </div>

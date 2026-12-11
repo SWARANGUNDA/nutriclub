@@ -221,3 +221,14 @@ export interface PayoutRecord {
   referenceNo: string;
   paidAt: string;
 }
+
+export interface CoachFollowUp {
+  id: string;
+  clubId: string;
+  coachId: string;
+  customerId: string;
+  customerName: string;
+  dueDate: string;
+  note: string;
+  completed: boolean;
+}

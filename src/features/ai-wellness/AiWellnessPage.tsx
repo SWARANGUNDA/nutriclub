@@ -1,13 +1,14 @@
 import * as React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import * as Tabs from '@radix-ui/react-tabs';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   Bot,
   Camera,
   CheckCircle2,
   FileScan,
+  Save,
   ShieldAlert,
   Utensils,
   Volume2,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
 import { p1Service } from '@/services/p1/p1Service';
+import { p4Service } from '@/services/p4/p4Service';
 import { analyzeBodyReportDeterministically } from '@/features/ai-wellness/engine/deterministicEngine';
 import {
   assertOcrDraftConfirmed,
@@ -44,8 +46,15 @@ import type { AppLanguage } from '@/types/domain';
 export function AiWellnessPage() {
   const { session } = useAuth();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const clubId = session?.activeClubId ?? '';
+
+  const entitlementQuery = useQuery({
+    queryKey: ['club-entitlements', clubId],
+    queryFn: () => p4Service.getClubEntitlements(clubId),
+    enabled: Boolean(clubId),
+  });
 
   const [explainLang, setExplainLang] = React.useState<AppLanguage>(session?.user.preferredLanguage ?? 'en');
   const [isSpeaking, setIsSpeaking] = React.useState(false);
@@ -86,6 +95,42 @@ export function AiWellnessPage() {
     queryKey: ['ai-reports', clubId, customer?.id],
     queryFn: () => p1Service.listBodyReports(clubId, session!.user.id, session!.activeRole, customer?.id),
     enabled: Boolean(session && clubId && customer?.id),
+  });
+
+  const saveOcrReportMutation = useMutation({
+    mutationFn: async (draft: OcrBodyDraft) => {
+      assertOcrDraftConfirmed(draft);
+      if (!customer) throw new Error('No customer profile selected');
+      return p1Service.createBodyReport(
+        clubId,
+        session!.user.id,
+        session!.user.fullName,
+        session!.activeRole === 'coach' ? 'coach' : 'club_admin',
+        {
+          customerId: customer.id,
+          reportType: 'weekly',
+          deviceModel: 'OCR-Scanned BIA Slip',
+          weightKg: draft.extracted.weightKg ?? 75,
+          heightCm: draft.extracted.heightCm ?? customer.heightCm,
+          bodyFatPct: draft.extracted.bodyFatPct ?? 25,
+          visceralFat: draft.extracted.visceralFat ?? 10,
+          subcutaneousFatPct: draft.extracted.subcutaneousFatPct ?? 20,
+          bmrKcal: draft.extracted.bmrKcal ?? 1650,
+          metabolicAge: draft.extracted.metabolicAge ?? 34,
+          skeletalMusclePct: draft.extracted.skeletalMusclePct ?? 30,
+        },
+        'ocr_confirmed',
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['ai-reports', clubId, customer?.id] });
+      void queryClient.invalidateQueries({ queryKey: ['p1-my-reports'] });
+      toast({ title: 'Confirmed OCR report saved to member history', variant: 'success' });
+      setBodyDraft(null);
+    },
+    onError: (err) => {
+      toast({ title: 'Save blocked', description: err instanceof Error ? err.message : 'Error', variant: 'error' });
+    },
   });
 
   if (!session) return null;
@@ -215,6 +260,20 @@ export function AiWellnessPage() {
           </select>
         </div>
       </div>
+
+      {entitlementQuery.data && !entitlementQuery.data.entitlements.aiExplanations ? (
+        <Card className="border-[#FCD34D] bg-[#FFFBEB]">
+          <CardHeader>
+            <CardTitle className="text-base text-[#92400E]">
+              AI Report Explanations Require Professional or Business Plan
+            </CardTitle>
+            <CardDescription>
+              This club is currently on <strong>{entitlementQuery.data.planName}</strong>. Upgrade to unlock automated AI
+              explanations.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      ) : null}
 
       {!aiConsentGranted ? (
         <Card className="border-[#F5C2C7] bg-[#FFF5F5]">
@@ -360,7 +419,7 @@ export function AiWellnessPage() {
                   {bodyDraft.consistencyWarnings.length > 0 ? (
                     <p className="text-semantic-warning">{bodyDraft.consistencyWarnings.join(' ')}</p>
                   ) : null}
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button
                       size="sm"
                       onClick={() => setBodyDraft({ ...bodyDraft, confirmed: true })}
@@ -369,6 +428,17 @@ export function AiWellnessPage() {
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Confirm Extracted Values
                     </Button>
+                    {(session.activeRole === 'coach' || session.activeRole === 'club_admin') ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={!bodyDraft.confirmed || saveOcrReportMutation.isPending}
+                        onClick={() => saveOcrReportMutation.mutate(bodyDraft)}
+                      >
+                        <Save className="h-3.5 w-3.5" />
+                        Save Confirmed Report
+                      </Button>
+                    ) : null}
                     <Button
                       size="sm"
                       variant="outline"

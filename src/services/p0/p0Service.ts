@@ -643,6 +643,33 @@ export const p0Service = {
     return req;
   },
 
+  async resolveDataRequest(
+    clubId: string,
+    role: Exclude<AppRole, 'public'>,
+    requestId: string,
+    status: 'in_review' | 'completed' | 'rejected',
+  ): Promise<DataRequest> {
+    if (role !== 'club_admin') {
+      throw new Error('Access denied: Club Admin role required to resolve data requests.');
+    }
+    const db = getSyntheticDb();
+    const req = db.dataRequests.find((r) => r.id === requestId && r.clubId === clubId);
+    if (!req) throw new Error('Data request not found in this club.');
+    req.status = status;
+    db.auditLogs.unshift({
+      id: `al-${crypto.randomUUID().slice(0, 8)}`,
+      clubId,
+      actorUserId: null,
+      actorName: 'Club Admin',
+      action: `data_request.${status}`,
+      entityType: 'data_requests',
+      entityId: req.id,
+      metadata: { status },
+      createdAt: new Date().toISOString(),
+    });
+    return { ...req };
+  },
+
   async buildPersonalExportPackage(clubId: string, userId: string): Promise<Record<string, unknown>> {
     const db = getSyntheticDb();
     const user = db.users.find((u) => u.id === userId);

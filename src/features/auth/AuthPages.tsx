@@ -122,7 +122,7 @@ export function LoginPage() {
               {errors.password ? <p className="text-xs text-semantic-error">{errors.password.message}</p> : null}
             </div>
 
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <button
                 type="button"
                 onClick={() => setShowReset((v) => !v)}
@@ -130,9 +130,14 @@ export function LoginPage() {
               >
                 {t('auth.forgotPassword')}
               </button>
-              <Link to="/register" className="font-medium text-brand-secondary hover:underline">
-                {t('auth.createAccount')}
-              </Link>
+              <div className="flex items-center gap-3">
+                <Link to="/onboard-club" className="font-medium text-brand-primary hover:underline">
+                  Onboard a Club
+                </Link>
+                <Link to="/register" className="font-medium text-brand-secondary hover:underline">
+                  {t('auth.createAccount')}
+                </Link>
+              </div>
             </div>
 
             <Button type="submit" className="w-full" disabled={isSubmitting}>

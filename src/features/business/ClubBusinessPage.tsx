@@ -22,6 +22,9 @@ export function ClubBusinessPage() {
   const queryClient = useQueryClient();
   const [refundTarget, setRefundTarget] = React.useState<SaleRecord | null>(null);
   const [receiptSale, setReceiptSale] = React.useState<SaleRecord | null>(null);
+  const [payoutCoachId, setPayoutCoachId] = React.useState('');
+  const [payoutAmountRupees, setPayoutAmountRupees] = React.useState(325);
+  const [payoutRef, setPayoutRef] = React.useState('');
 
   const clubId = session?.activeClubId ?? '';
 
@@ -53,6 +56,29 @@ export function ClubBusinessPage() {
     queryKey: ['admin-commission-rules', clubId],
     queryFn: () => p1Service.listCommissionRules(clubId, 'club_admin'),
     enabled: Boolean(clubId),
+  });
+
+  const coachesQuery = useQuery({
+    queryKey: ['admin-coaches', clubId],
+    queryFn: () => p1Service.listCoaches(clubId, 'club_admin'),
+    enabled: Boolean(clubId),
+  });
+
+  const recordPayoutMutation = useMutation({
+    mutationFn: () =>
+      p1Service.recordCoachPayout(
+        clubId,
+        'club_admin',
+        payoutCoachId || coachesQuery.data?.[0]?.id || '',
+        Math.round(payoutAmountRupees * 100),
+        'upi_manual',
+        payoutRef || `PAY-${Date.now().toString().slice(-6)}`,
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-commissions', clubId] });
+      toast({ title: 'Coach payout recorded', variant: 'success' });
+      setPayoutRef('');
+    },
   });
 
   const recordSaleMutation = useMutation({
@@ -360,24 +386,62 @@ export function ClubBusinessPage() {
         <Tabs.Content value="commissions" className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>Configurable Commission Rules</CardTitle>
+              <CardTitle>Configurable Commission Rules &amp; Payout</CardTitle>
               <CardDescription>Applies strictly to genuine verified sales — zero recruitment compensation.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2 text-xs">
+            <CardContent className="space-y-4 text-xs">
               {(rulesQuery.data ?? []).map((r) => (
                 <div key={r.id} className="flex items-center justify-between rounded bg-canvas px-3 py-2.5">
                   <span className="font-medium text-ink">{r.name}</span>
                   <Badge variant="default">{(r.rateBps / 100).toFixed(2)}%</Badge>
                 </div>
               ))}
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  recordPayoutMutation.mutate();
+                }}
+                className="space-y-2.5 border-t border-line pt-4"
+              >
+                <p className="font-semibold uppercase tracking-wider text-ink-subtle">Record Coach Payout</p>
+                <div className="grid grid-cols-3 gap-2">
+                  <select
+                    aria-label="Coach"
+                    value={payoutCoachId || coachesQuery.data?.[0]?.id || ''}
+                    onChange={(e) => setPayoutCoachId(e.target.value)}
+                    className="h-9 rounded-md border border-line bg-surface px-2 text-xs"
+                  >
+                    {(coachesQuery.data ?? []).map((co) => (
+                      <option key={co.id} value={co.id}>
+                        {co.fullName}
+                      </option>
+                    ))}
+                  </select>
+                  <Input
+                    type="number"
+                    placeholder="₹ Amount"
+                    value={payoutAmountRupees}
+                    onChange={(e) => setPayoutAmountRupees(Number(e.target.value))}
+                  />
+                  <Input
+                    placeholder="UPI / Bank Ref"
+                    value={payoutRef}
+                    onChange={(e) => setPayoutRef(e.target.value)}
+                  />
+                </div>
+                <Button type="submit" size="sm" disabled={recordPayoutMutation.isPending}>
+                  Record Payout
+                </Button>
+              </form>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Coach Commissions Ledger</CardTitle>
+              <CardTitle>Coach Commissions &amp; Payout History</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 text-xs">
+            <CardContent className="space-y-3 text-xs">
               {(commissionsQuery.data?.commissions ?? []).map((c) => (
                 <div key={c.id} className="flex items-center justify-between rounded bg-canvas px-3 py-2">
                   <span>
@@ -391,6 +455,19 @@ export function ClubBusinessPage() {
                   </div>
                 </div>
               ))}
+              {(commissionsQuery.data?.payouts ?? []).length > 0 ? (
+                <div className="border-t border-line pt-2">
+                  <p className="mb-1.5 font-semibold text-ink">Settled Payouts</p>
+                  {commissionsQuery.data!.payouts.map((p) => (
+                    <div key={p.id} className="flex justify-between rounded bg-[#EEF9F3] px-3 py-2">
+                      <span>
+                        {p.coachName} • {p.referenceNo}
+                      </span>
+                      <span className="font-semibold text-brand-primary">{formatPaiseToInr(p.amountPaise)}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
             </CardContent>
           </Card>
         </Tabs.Content>

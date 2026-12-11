@@ -1,11 +1,14 @@
+import * as React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarCheck2, ShieldAlert, Users, Wallet } from 'lucide-react';
+import { CalendarCheck2, CheckCircle2, ClipboardList, Network, ShieldAlert, Users, Wallet } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
 import { p1Service } from '@/services/p1/p1Service';
+import { p4Service } from '@/services/p4/p4Service';
 import { formatPaiseToInr, formatShortDate } from '@/lib/utils';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Input, Label } from '@/components/ui/FormControls';
 import { EmptyState, Skeleton } from '@/components/ui/States';
 import { useToast } from '@/components/shared/ToastProvider';
 
@@ -15,10 +18,25 @@ export function CoachNetworkPage() {
   const queryClient = useQueryClient();
 
   const clubId = session?.activeClubId ?? '';
+  const [followCustomerId, setFollowCustomerId] = React.useState('');
+  const [followDate, setFollowDate] = React.useState('2026-12-16');
+  const [followNote, setFollowNote] = React.useState('');
+
+  const entitlementQuery = useQuery({
+    queryKey: ['club-entitlements', clubId],
+    queryFn: () => p4Service.getClubEntitlements(clubId),
+    enabled: Boolean(clubId),
+  });
 
   const customersQuery = useQuery({
     queryKey: ['coach-customers', clubId, session?.user.id],
     queryFn: () => p1Service.listCustomers(clubId, session!.user.id, 'coach'),
+    enabled: Boolean(session && clubId),
+  });
+
+  const coachesQuery = useQuery({
+    queryKey: ['coach-directory', clubId],
+    queryFn: () => p1Service.listCoaches(clubId, 'coach'),
     enabled: Boolean(session && clubId),
   });
 
@@ -31,6 +49,12 @@ export function CoachNetworkPage() {
   const earningsQuery = useQuery({
     queryKey: ['coach-earnings', clubId, session?.user.id],
     queryFn: () => p1Service.listCommissionsAndPayouts(clubId, session!.user.id, 'coach'),
+    enabled: Boolean(session && clubId),
+  });
+
+  const followUpsQuery = useQuery({
+    queryKey: ['coach-followups', clubId, session?.user.id],
+    queryFn: () => p1Service.listCoachFollowUps(clubId, session!.user.id, 'coach'),
     enabled: Boolean(session && clubId),
   });
 
@@ -50,14 +74,55 @@ export function CoachNetworkPage() {
     },
   });
 
+  const addFollowUpMutation = useMutation({
+    mutationFn: () =>
+      p1Service.addCoachFollowUp(
+        clubId,
+        session!.user.id,
+        'coach',
+        followCustomerId || customersQuery.data?.[0]?.id || '',
+        followDate,
+        followNote,
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['coach-followups', clubId, session?.user.id] });
+      toast({ title: 'Follow-up reminder added', variant: 'success' });
+      setFollowNote('');
+    },
+  });
+
+  const toggleFollowUpMutation = useMutation({
+    mutationFn: (id: string) => p1Service.toggleCoachFollowUp(clubId, id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['coach-followups', clubId, session?.user.id] });
+    },
+  });
+
   if (!session) return null;
+
+  const myCoach = coachesQuery.data?.find((c) => c.userId === session.user.id);
+  const downlineCoaches = (coachesQuery.data ?? []).filter((c) => c.uplineCoachId === myCoach?.id);
+
+  if (entitlementQuery.data && !entitlementQuery.data.entitlements.coachManagement) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Coach Network Requires Professional or Business Plan</CardTitle>
+          <CardDescription>
+            Your club is currently on <strong>{entitlementQuery.data.planName}</strong>. Ask your Club Admin to upgrade
+            to unlock multi-coach network &amp; follow-up management.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-ink">My Coach Network</h1>
         <p className="text-sm text-ink-muted">
-          Assigned customers, consented health progress, and your genuine transaction earnings.
+          Assigned customers, consented health progress, follow-up reminders, downline, and genuine earnings.
         </p>
       </div>
 
@@ -83,7 +148,7 @@ export function CoachNetworkPage() {
                   return (
                     <div
                       key={cust.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-canvas p-3.5"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-canvas p-3.5"
                     >
                       <div>
                         <div className="flex items-center gap-2">
@@ -122,43 +187,163 @@ export function CoachNetworkPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Wallet className="h-4 w-4 text-brand-primary" />
-              My Earnings & Payouts
-            </CardTitle>
-            <CardDescription>Based strictly on verified genuine transactions.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            {earningsQuery.data ? (
-              <>
-                <div className="rounded-md bg-canvas p-3">
-                  <p className="text-xs text-ink-muted">Accrued / Paid Commissions</p>
-                  <p className="text-xl font-semibold text-brand-primary">
-                    {formatPaiseToInr(
-                      earningsQuery.data.commissions
-                        .filter((c) => c.status !== 'reversed')
-                        .reduce((sum, c) => sum + c.amountPaise, 0),
-                    )}
+        <div className="space-y-6">
+          <Card className="border-[#D4EDE0] bg-[#EEF9F3]">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Wallet className="h-4 w-4 text-brand-primary" />
+                My Earnings &amp; Payouts
+              </CardTitle>
+              <CardDescription>Based strictly on verified genuine transactions.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              {earningsQuery.data ? (
+                <>
+                  <div className="rounded-xl bg-white p-3.5 shadow-sm">
+                    <p className="text-xs text-ink-muted">Accrued / Paid Commissions</p>
+                    <p className="tabular-nums text-2xl font-bold text-brand-primary">
+                      {formatPaiseToInr(
+                        earningsQuery.data.commissions
+                          .filter((c) => c.status !== 'reversed')
+                          .reduce((sum, c) => sum + c.amountPaise, 0),
+                      )}
+                    </p>
+                  </div>
+                  {earningsQuery.data.commissions.map((c) => (
+                    <div key={c.id} className="flex items-center justify-between text-xs">
+                      <span className="text-ink-muted">{formatShortDate(c.createdAt)}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="tabular-nums font-semibold text-ink">{formatPaiseToInr(c.amountPaise)}</span>
+                        <Badge variant={c.status === 'reversed' ? 'error' : c.status === 'paid' ? 'success' : 'info'}>
+                          {c.status}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                  {earningsQuery.data.payouts.length > 0 ? (
+                    <div className="border-t border-[#CBE0D5] pt-2 text-xs">
+                      <p className="font-semibold text-ink">Payout History</p>
+                      {earningsQuery.data.payouts.map((p) => (
+                        <div key={p.id} className="mt-1 flex justify-between text-ink-muted">
+                          <span>{p.referenceNo}</span>
+                          <span className="font-semibold text-ink">{formatPaiseToInr(p.amountPaise)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Network className="h-4 w-4 text-brand-primary" />
+                Authorised Downline
+              </CardTitle>
+              <CardDescription>Coaches within configured club hierarchy depth.</CardDescription>
+            </CardHeader>
+            <CardContent className="text-xs text-ink-muted">
+              {downlineCoaches.length === 0 ? (
+                <p>No downline coaches assigned under your roster yet.</p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {downlineCoaches.map((dc) => (
+                    <li key={dc.id} className="flex justify-between rounded bg-canvas px-3 py-2">
+                      <span className="font-medium text-ink">{dc.fullName}</span>
+                      <Badge variant="outline">{dc.coachCode}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* Customer Follow-Up Reminders */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ClipboardList className="h-4 w-4 text-brand-primary" />
+            Customer Follow-Up Reminders
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-6 md:grid-cols-2">
+          <div className="space-y-2.5 text-xs">
+            {(followUpsQuery.data ?? []).map((fu) => (
+              <div
+                key={fu.id}
+                className="flex items-center justify-between gap-2 rounded-xl border border-line bg-canvas p-3"
+              >
+                <div>
+                  <p className={`font-semibold ${fu.completed ? 'line-through text-ink-muted' : 'text-ink'}`}>
+                    {fu.customerName}
+                  </p>
+                  <p className="text-ink-muted">
+                    Due {formatShortDate(fu.dueDate)} — {fu.note}
                   </p>
                 </div>
-                {earningsQuery.data.commissions.map((c) => (
-                  <div key={c.id} className="flex items-center justify-between text-xs">
-                    <span className="text-ink-muted">{formatShortDate(c.createdAt)}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-ink">{formatPaiseToInr(c.amountPaise)}</span>
-                      <Badge variant={c.status === 'reversed' ? 'error' : c.status === 'paid' ? 'success' : 'info'}>
-                        {c.status}
-                      </Badge>
-                    </div>
-                  </div>
-                ))}
-              </>
-            ) : null}
-          </CardContent>
-        </Card>
-      </div>
+                <Button size="sm" variant="outline" onClick={() => toggleFollowUpMutation.mutate(fu.id)}>
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {fu.completed ? 'Reopen' : 'Done'}
+                </Button>
+              </div>
+            ))}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              addFollowUpMutation.mutate();
+            }}
+            className="space-y-3 rounded-xl border border-line bg-canvas p-4"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">Schedule Follow-Up</p>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <Label htmlFor="fu-cust">Customer</Label>
+                <select
+                  id="fu-cust"
+                  value={followCustomerId || customersQuery.data?.[0]?.id || ''}
+                  onChange={(e) => setFollowCustomerId(e.target.value)}
+                  className="mt-1 h-9 w-full rounded-md border border-line bg-surface px-2 text-xs"
+                >
+                  {(customersQuery.data ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.fullName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <Label htmlFor="fu-date">Due Date</Label>
+                <Input
+                  id="fu-date"
+                  type="date"
+                  value={followDate}
+                  onChange={(e) => setFollowDate(e.target.value)}
+                  className="mt-1 h-9 text-xs"
+                />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="fu-note">Note</Label>
+              <Input
+                id="fu-note"
+                required
+                placeholder="e.g., Check Day-4 hydration & measurements"
+                value={followNote}
+                onChange={(e) => setFollowNote(e.target.value)}
+              />
+            </div>
+            <Button type="submit" size="sm" disabled={addFollowUpMutation.isPending}>
+              Add Reminder
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 }

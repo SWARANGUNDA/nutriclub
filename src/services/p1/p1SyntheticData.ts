@@ -3,6 +3,7 @@ import type {
   AttendanceRecord,
   BodyReport,
   CoachRecord,
+  CoachFollowUp,
   CommissionRecord,
   CommissionRule,
   CustomerRecord,
@@ -31,6 +32,7 @@ export interface P1SyntheticStore {
   commissionRules: CommissionRule[];
   commissions: CommissionRecord[];
   payouts: PayoutRecord[];
+  coachFollowUps: CoachFollowUp[];
 }
 
 export function createInitialP1Store(): P1SyntheticStore {
@@ -534,6 +536,18 @@ export function createInitialP1Store(): P1SyntheticStore {
   ];
 
   const payouts: PayoutRecord[] = [];
+  const coachFollowUps: CoachFollowUp[] = [
+    {
+      id: 'cfu-1',
+      clubId: CLUB_A_ID,
+      coachId: 'coach-a-1',
+      customerId: 'cust-a-1',
+      customerName: 'Aarav Reddy (Demo Customer)',
+      dueDate: '2026-12-14',
+      note: 'Check hydration consistency & schedule weekly Day-30 body check-up',
+      completed: false,
+    },
+  ];
 
   return {
     coaches,
@@ -550,6 +564,7 @@ export function createInitialP1Store(): P1SyntheticStore {
     commissionRules,
     commissions,
     payouts,
+    coachFollowUps,
   };
 }
 

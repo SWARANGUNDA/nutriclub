@@ -249,6 +249,9 @@ export function PublicHomePage() {
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <span>Independent software platform (not an official Herbalife product).</span>
+            <Link to="/onboard-club" className="font-medium text-brand-secondary underline">
+              Partner Your Nutrition Club
+            </Link>
             <Link to="/login" className="font-medium text-brand-primary underline">
               Draft Privacy &amp; Terms
             </Link>
