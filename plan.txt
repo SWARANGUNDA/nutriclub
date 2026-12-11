@@ -1,0 +1,1825 @@
+# SVH 360 — MASTER PROJECT DEVELOPMENT INSTRUCTIONS
+
+## 1. YOUR ROLE
+
+Act as a senior full-stack software engineer, SaaS architect, database architect, AI engineer, UI/UX designer, security engineer and QA engineer.
+
+Build a complete, production-oriented, premium, scalable, multi-tenant AI-powered nutrition and wellness SaaS platform named **SVH 360**, associated with **SVH Nutrition Centre**.
+
+Do not build a basic student project, generic admin dashboard, static prototype or demonstration website.
+
+Build a genuinely functional application with persistent database storage, secure authentication, role-based access, complete workflows, reusable components and production-quality UI/UX.
+
+The project owner is a B.Tech student with a limited financial budget. The initial development and deployment expenditure target is ₹0.
+
+---
+
+## 2. NON-NEGOTIABLE CONSTRAINTS
+
+- Target zero-cost development and initial deployment.
+- Use open-source libraries and eligible free-tier cloud services.
+- Do not use PHP or cPanel.
+- Do not introduce paid APIs, paid templates or paid infrastructure without explicit approval.
+- Do not activate billable cloud resources.
+- Do not introduce unnecessary microservices.
+- Build a modular, maintainable and scalable architecture.
+- Support multi-tenancy from the beginning.
+- Never compromise security or privacy to achieve zero cost.
+- Do not expose confidential business information.
+- Do not hardcode business policies, membership prices, commission percentages or subscription limits.
+- Do not implement fake functionality or non-functional buttons.
+- Do not silently replace working features with mock implementations.
+- Do not expose API keys, service-role credentials or database secrets.
+- Use synthetic data during development.
+- Do not introduce real customer health information before security validation.
+- Do not send identifiable health information to unapproved AI services.
+- Do not implement P5 expansion features.
+- Preserve all successfully implemented functionality during future modifications.
+- Request approval before destructive database operations, external deployments or paid service activation.
+
+---
+
+## 3. PROJECT OVERVIEW
+
+SVH Nutrition Centre is an existing physical nutrition club in India.
+
+The business is currently operated manually using attendance registers, physical body analysis reports, customer follow-ups and manual business calculations.
+
+The objective is to digitise the entire business and subsequently offer the software to other independent nutrition centres through a recurring SaaS subscription model.
+
+The platform should:
+
+1. Digitise nutrition club operations.
+2. Reduce administrative workload.
+3. Track customer wellness progress.
+4. Provide multilingual AI report explanations.
+5. Manage memberships and attendance.
+6. Manage coaches and authorised customer networks.
+7. Improve customer engagement and retention.
+8. Support business management and confidential financial records.
+9. Support independent nutrition clubs.
+10. Generate recurring software subscription revenue.
+
+---
+
+## 4. BUSINESS CONTEXT
+
+The nutrition centre currently provides daily morning nutrition services involving Formula 1 nutritional shakes and Afresh beverages.
+
+Additional nutritional products may be offered based on customer preferences, suitability and verified product information.
+
+The club also conducts:
+
+- Nutrition education.
+- Customer experience sharing.
+- Balanced food plate challenges.
+- Wellness awareness activities.
+- General lifestyle guidance.
+- Weekly body composition check-ups.
+
+The existing business is associated with Herbalife products in India.
+
+Use SVH Nutrition Centre branding for the platform.
+
+Do not use Herbalife as the primary platform brand or imply that SVH 360 is an official Herbalife software product.
+
+Where product identification or legally required disclosures are necessary, use accurate and authorised information.
+
+Do not invent product ingredients, benefits, nutritional values or medical claims.
+
+### Customer lifecycle
+
+Customer invitation or enquiry
+→ Club visit
+→ Registration and consent
+→ Initial body analysis
+→ Four-day trial
+→ Day-four body analysis
+→ Report comparison
+→ Optional monthly membership
+→ Daily attendance
+→ Weekly body analysis
+→ Progress tracking
+→ Membership renewal.
+
+### Existing trial membership
+
+- Default price: ₹1,000.
+- Default duration: 4 days.
+- Four Formula 1 servings.
+- Four Afresh servings.
+- Initial body analysis.
+- Day-four body analysis.
+- Progress comparison.
+
+### Existing monthly membership
+
+- Default price: ₹6,500.
+- Default duration: 30 days.
+- Thirty Formula 1 servings.
+- Thirty Afresh servings.
+- Weekly body analysis.
+- Nutrition education and wellness guidance.
+- Attendance and progress tracking.
+
+All prices, durations and serving quantities must be configurable.
+
+Track calendar validity and remaining servings independently.
+
+Do not assume missed-day, carry-forward, refund or expiry policies. Provide configurable settings and document unresolved decisions.
+
+---
+
+## 5. DEVELOPMENT SCOPE
+
+Implement only the following phases:
+
+### P0 — Foundation, security and compliance
+
+Authentication, multi-tenancy, permissions, privacy, consent, secure storage, audit logs and backup mechanisms.
+
+### P1 — Core nutrition club operations
+
+Customers, coaches, memberships, attendance, body analysis reports, progress, products, inventory, sales, payments and business management.
+
+### P2 — AI wellness intelligence
+
+Report extraction, report explanation, multilingual assistance, food analysis, general wellness meal guidance and AI safety.
+
+### P3 — Growth and community engagement
+
+Public website, trial booking, lead management, offers, challenges, result stories, referrals and customer retention.
+
+### P4 — SaaS monetisation
+
+Independent club onboarding, software subscriptions, usage limits, platform billing, analytics and Super Admin management.
+
+### P5 — OUT OF SCOPE
+
+Do not implement:
+
+- Virtual nutrition clubs.
+- Professional consultation marketplaces.
+- Corporate wellness programmes.
+- Paid nutrition academies.
+- Advanced white-label licensing.
+- Native mobile applications.
+
+These will be considered after successful implementation and validation of P0–P4.
+
+---
+
+## 6. REQUIRED TECHNOLOGY STACK
+
+### Frontend
+
+- React.
+- Vite.
+- TypeScript with strict mode.
+- Tailwind CSS.
+- shadcn/ui.
+- Motion for purposeful animations.
+- Lucide React icons.
+- React Router.
+- TanStack Query.
+- React Hook Form.
+- Zod.
+- Recharts.
+- i18next.
+- Progressive Web App support.
+
+### Backend
+
+- Supabase.
+- Supabase Edge Functions where necessary.
+- PostgreSQL.
+- PostgreSQL functions and transactions.
+- Row Level Security.
+- Supabase Auth.
+- Supabase Storage.
+
+### AI and intelligence
+
+- TypeScript-based deterministic intelligence engine.
+- Tesseract.js for browser-based OCR.
+- Verified nutrition knowledge base.
+- Professionally reviewed explanation templates.
+- Optional Ollama integration for local LLM execution.
+- Optional Gemini API integration for synthetic development data only unless appropriate production privacy terms are verified.
+- Web Speech API for optional voice explanations.
+- AI provider abstraction layer.
+
+### Infrastructure
+
+- Cloudflare Pages for frontend deployment.
+- Supabase free tier for initial backend infrastructure.
+- GitHub private repository.
+- Free hosting subdomain initially.
+- GitHub Student Developer Pack domain benefits if eligible.
+- HTTPS.
+- Environment-based configuration.
+
+### Testing
+
+- Vitest.
+- React Testing Library.
+- Playwright.
+- Database and RLS integration tests.
+
+Use compatible stable dependency versions.
+
+Do not introduce paid dependencies.
+
+Verify free-tier terms and commercial-use eligibility before deployment.
+
+---
+
+## 7. SYSTEM ARCHITECTURE
+
+Use a modular frontend with a managed backend.
+
+Architecture:
+
+Users
+→ React frontend
+→ Authentication and authorisation
+→ Supabase API and authorised Edge Functions
+→ PostgreSQL and private storage
+→ Intelligence engine.
+
+Use PostgreSQL Row Level Security as a mandatory security boundary.
+
+Privileged operations must be performed through appropriately authorised database functions or server-side functions.
+
+The frontend must never contain service-role keys.
+
+Do not rely on frontend route protection as the only security mechanism.
+
+Implement reusable service modules, hooks, types, validation schemas and feature-based components.
+
+Use database migrations as the source of truth for the database structure.
+
+---
+
+## 8. MULTI-TENANT ARCHITECTURE
+
+The application must support multiple independent nutrition centres.
+
+Each club must have its own:
+
+- Club identity.
+- Branding.
+- Customers.
+- Coaches.
+- Membership plans.
+- Attendance records.
+- Body reports.
+- Product inventory.
+- Business transactions.
+- Offers.
+- Challenges.
+- Result stories.
+- Subscription status.
+- Usage limits.
+
+Every tenant-owned record must be associated with a club identifier.
+
+Prevent cross-tenant data leakage using:
+
+- Row Level Security.
+- Tenant-aware foreign keys and constraints.
+- Server-side authorisation.
+- Validated club membership.
+- Private storage access policies.
+- Tenant isolation tests.
+
+Never trust a club identifier supplied by the frontend without verifying the authenticated user's membership and permissions.
+
+Support one user having multiple authorised roles or club memberships where appropriate.
+
+Do not give Super Admin unrestricted access to customer health reports.
+
+---
+
+## 9. USER ROLES
+
+### Customer
+
+Customers can:
+
+- View their own dashboard.
+- View personal attendance.
+- View membership details.
+- View body analysis reports.
+- Compare historical reports.
+- View progress graphs.
+- Use AI Wellness.
+- View verified product information.
+- Activate eligible offers.
+- Participate in challenges.
+- Submit result stories.
+- Manage profile and consent.
+- View personal payment history.
+- Request personal data export or deletion.
+
+Customers must never access confidential business information, coach earnings, purchase prices, club margins or other customers' private information.
+
+### Coach
+
+A coach may simultaneously be a customer.
+
+Coaches can:
+
+- Access all applicable personal customer features.
+- View assigned customers.
+- View authorised customer progress.
+- View authorised downline information.
+- Record attendance when permitted.
+- Add body analysis reports when permitted.
+- Track customer membership status.
+- Track customer follow-ups.
+- Invite prospective customers.
+- View their own earnings and payout history.
+
+Coach access to customer health information requires appropriate consent and permission.
+
+Coaches must not access unrelated customer networks, other coaches' confidential earnings or club-level margins.
+
+### Club Admin
+
+Club administrators can:
+
+- Manage customers.
+- Manage coaches.
+- Manage authorised coach hierarchies.
+- Assign customers.
+- Manage memberships.
+- Record attendance.
+- Manage body analysis reports.
+- Manage products and inventory.
+- Manage sales and payments.
+- Manage refunds.
+- Configure permitted commission rules.
+- Manage coach payouts.
+- View club revenue and expenses.
+- View club margins.
+- Publish offers.
+- Create challenges.
+- Moderate result stories.
+- Manage leads.
+- Manage club branding.
+- Manage club settings.
+- Handle privacy and support requests.
+- View their own SaaS subscription.
+
+### Super Admin
+
+The platform owner can:
+
+- Onboard independent clubs.
+- Manage SaaS subscription plans.
+- Manage software subscription payments.
+- Activate or suspend club subscriptions.
+- Configure feature entitlements.
+- Configure usage limits.
+- Monitor platform infrastructure usage.
+- View platform revenue.
+- Manage technical support.
+- Publish platform announcements.
+- Monitor platform security and operational status.
+
+Super Admin must not automatically have access to individual customer health records or private club business transactions.
+
+---
+
+## 10. PREMIUM UI/UX REQUIREMENTS
+
+The platform must look like a highly premium real-world SaaS application.
+
+Design inspiration:
+
+- Linear: minimal navigation and typography.
+- Apple Health: wellness metrics and progress visualisation.
+- Stripe: professional business management.
+- WHOOP: premium wellness experience.
+- Amazon: promotional campaign carousel.
+
+Use these as design references, not direct copies.
+
+### Visual design system
+
+Primary forest green: #153F32.
+
+Secondary emerald: #29966C.
+
+Application background: #F6F8F7.
+
+Surface colour: #FFFFFF.
+
+Primary text: #17251F.
+
+Use accessible semantic colours for warnings, errors, information and success.
+
+Typography: Inter or Geist, with appropriate multilingual font fallbacks.
+
+Design requirements:
+
+- Premium minimal light theme.
+- Generous whitespace.
+- Clear visual hierarchy.
+- Consistent typography.
+- Restrained use of borders and shadows.
+- Smooth purposeful animations.
+- Professional chart styling.
+- Consistent iconography.
+- Responsive layouts.
+- Accessible controls.
+- Skeleton loading states.
+- Meaningful empty states.
+- Actionable error states.
+- Confirmation dialogs for destructive actions.
+- Toast notifications for relevant actions.
+- Keyboard accessibility.
+- Reduced-motion support.
+- WCAG 2.2 AA accessibility target.
+
+Avoid:
+
+- Generic template appearance.
+- Excessive gradients.
+- Excessive shadows.
+- Excessive rounded cards.
+- Unnecessary illustrations.
+- Oversized headings.
+- Crowded dashboards.
+- Too many navigation options.
+- Unnecessary sidebars.
+- Decorative animations.
+- Repeated information.
+- Placeholder content in production.
+- Non-functional controls.
+
+---
+
+## 11. NAVIGATION REQUIREMENTS
+
+Keep primary navigation minimal.
+
+### Customer navigation
+
+Dashboard | AI Wellness | Products | Result Stories
+
+Right side:
+
+- Notification icon.
+- Profile dropdown.
+
+### Coach navigation
+
+Dashboard | My Network | AI Wellness | Products | Result Stories
+
+Right side:
+
+- Notification icon.
+- Profile dropdown.
+
+### Club Admin navigation
+
+Dashboard | Management | Business | Community
+
+Right side:
+
+- Notification icon.
+- Profile dropdown.
+
+### Super Admin navigation
+
+Overview | Clubs | Billing | Platform
+
+Right side:
+
+- Notification icon.
+- Profile dropdown.
+
+### Public website navigation
+
+Home | About | Our Services | Result Stories
+
+Primary action: Book a Trial.
+
+Provide a clear login entry.
+
+### Profile dropdown
+
+Include relevant options based on role:
+
+- My profile.
+- My membership.
+- Payment history.
+- My challenges.
+- My redeemed offers.
+- Language preferences.
+- Privacy and consent.
+- Settings.
+- Help and support.
+- Sign out.
+
+Do not create separate primary navigation items for attendance, reports, offers, challenges, memberships, payments or settings.
+
+Use contextual actions, internal tabs, expandable sections and profile menus.
+
+---
+
+## 12. CUSTOMER DASHBOARD
+
+This is a strict requirement.
+
+The customer dashboard must contain only three primary functional sections:
+
+1. Progress tracking.
+2. Attendance tracking.
+3. Body analysis report history.
+
+Include an Amazon-style promotional carousel near the top.
+
+Do not add unrelated business analytics, AI chat windows, product catalogues, excessive widgets or additional dashboard modules.
+
+### Dashboard layout
+
+- Minimal sticky navigation header.
+- Personalised greeting.
+- Promotional carousel.
+- Important body composition metrics.
+- Interactive progress graph.
+- Attendance and serving balance.
+- Recent body analysis reports.
+
+### Progress section
+
+Display relevant measurements including:
+
+- Weight.
+- BMI.
+- Body fat.
+- Visceral fat.
+- Subcutaneous fat.
+- BMR.
+- Metabolic age.
+- Skeletal muscle where available.
+
+Support:
+
+- Initial versus current measurements.
+- Previous versus current comparison.
+- Date-range filters.
+- Individual metric selection.
+- Trial progress.
+- Weekly progress.
+- Monthly progress.
+- Historical graphs.
+
+Do not automatically classify every decrease as a positive health outcome.
+
+Interpret changes according to the customer's goals, measurement limitations and validated guidance.
+
+### Attendance section
+
+Display:
+
+- Current membership.
+- Attendance history.
+- Calendar view.
+- Servings consumed.
+- Remaining servings.
+- Membership validity.
+- Next check-up date.
+
+### Report section
+
+Display:
+
+- Recent reports.
+- Report dates.
+- Report type.
+- Report details.
+- Comparison action.
+- AI explanation action.
+- Download or export where appropriate.
+
+---
+
+## 13. P0 — FOUNDATION AND COMPLIANCE
+
+Implement:
+
+- Authentication.
+- Secure login and logout.
+- Password recovery.
+- Email verification where configured.
+- Role-based access control.
+- Multi-role support.
+- Tenant isolation.
+- Club onboarding.
+- Customer onboarding.
+- Coach onboarding.
+- Profile management.
+- Digital consent.
+- Versioned privacy notices.
+- Terms and conditions.
+- AI wellness disclaimers.
+- Consent withdrawal.
+- Private file storage.
+- Administrative audit logs.
+- Data export.
+- Account deletion requests.
+- Data retention configuration.
+- Complaint management.
+- Session management.
+- Input validation.
+- Rate limiting.
+- Administrator MFA.
+- Database migrations.
+- Backup and restoration scripts.
+
+Consent categories should distinguish necessary processing from optional processing.
+
+Optional consent categories include:
+
+- Coach access to health information.
+- AI processing where applicable.
+- Promotional communications.
+- Public result stories.
+- Before-and-after photographs.
+
+Store consent version, timestamp, scope and withdrawal history.
+
+Do not assume that a disclaimer alone makes a feature legally compliant.
+
+Provide clearly marked draft legal documents for professional review.
+
+---
+
+## 14. P1 — CORE CLUB OPERATIONS
+
+### Customer management
+
+Implement:
+
+- Customer registration.
+- Profile editing.
+- Assigned coach.
+- Membership history.
+- Attendance history.
+- Body report history.
+- Preferred language.
+- Wellness goals.
+- Necessary dietary preferences.
+- Customer status.
+- Search, filtering and pagination.
+
+Collect only necessary personal information.
+
+### Membership management
+
+Implement:
+
+- Configurable membership plans.
+- Trial membership.
+- Monthly membership.
+- Membership activation.
+- Renewal.
+- Expiry.
+- Cancellation.
+- Serving balances.
+- Payment status.
+- Membership history.
+- Renewal reminders.
+- Membership adjustment audit logs.
+
+Use configurable business policies.
+
+### Attendance management
+
+Implement:
+
+- QR-based check-in.
+- Authorised manual attendance.
+- Duplicate check-in prevention.
+- Attendance timestamps.
+- Attendance history.
+- Serving consumption.
+- Remaining serving balances.
+- Authorised corrections.
+- Attendance audit records.
+
+QR check-in must not allow unrestricted attendance manipulation.
+
+Use authenticated and appropriately validated check-in workflows.
+
+Attendance and serving deductions must be atomic database transactions.
+
+### Body analysis reports
+
+Support:
+
+- Manual report entry.
+- Image-based extraction.
+- Report confirmation.
+- Report history.
+- Report comparison.
+- Report editing with audit history.
+- Report export.
+
+Supported measurements:
+
+- Weight in kg.
+- Height in cm.
+- BMI.
+- Body fat percentage.
+- Visceral fat level.
+- Subcutaneous fat percentage.
+- BMR in kcal/day.
+- Metabolic age.
+- Skeletal muscle percentage or mass.
+- Additional configurable device measurements.
+
+Store:
+
+- Measurement date.
+- Measurement units.
+- Device information where available.
+- Measurement source.
+- Original recorded values.
+- Calculated values.
+- Authorised recorder.
+- Validation status.
+
+Do not overwrite historical measurements without preserving correction history.
+
+### Product catalogue
+
+Implement:
+
+- Product categories.
+- Product images.
+- Product names.
+- Verified descriptions.
+- MRP.
+- Verified ingredients.
+- Verified nutrition information.
+- Usage instructions.
+- Allergen information.
+- Availability.
+- Product search and filters.
+
+Do not invent nutritional information.
+
+Use authorised product assets.
+
+Do not activate online product sales until distributor and legal permissions are verified.
+
+### Inventory
+
+Implement:
+
+- Stock quantities.
+- Product batches.
+- Expiry dates.
+- Stock additions.
+- Stock deductions.
+- Inventory adjustments.
+- Low-stock alerts.
+- Expiry alerts.
+- Stock movement history.
+
+### Business management
+
+Implement:
+
+- Sales records.
+- Membership payments.
+- Product payments.
+- Cash payments.
+- UPI payment records.
+- Manual payment verification.
+- Downloadable receipts.
+- Expenses.
+- Refunds.
+- Revenue analytics.
+- Profit and margin analytics.
+- Coach earnings.
+- Payout history.
+
+Use integer minor currency units or suitable exact decimal database types.
+
+Never use floating-point arithmetic for financial calculations.
+
+Coach commissions must be configurable and based on legally permitted genuine transactions.
+
+Do not implement recruitment-based compensation.
+
+Do not invent commission percentages or payout formulas.
+
+Provide reversal and adjustment workflows for refunds.
+
+---
+
+## 15. P2 — AI WELLNESS INTELLIGENCE
+
+Build a hybrid intelligence engine designed to minimise AI costs.
+
+### AI Wellness page
+
+Provide an organised interface containing:
+
+- Report analyser.
+- Report explanation.
+- Historical comparison.
+- Food plate analyser.
+- General wellness meal planner.
+- Nutrition label scanner.
+- Product knowledge assistant.
+- Multilingual wellness assistant.
+
+Use internal tabs or contextual navigation rather than expanding the main header.
+
+### Report processing pipeline
+
+Image upload or manual input
+→ Browser OCR
+→ Parameter extraction
+→ Label mapping
+→ Unit normalisation
+→ Validation
+→ Human confirmation
+→ Historical comparison
+→ Intelligence engine
+→ Safety validation
+→ Multilingual explanation
+→ Save assessment.
+
+Use Tesseract.js for browser-based OCR.
+
+Keep manual entry available.
+
+Never save unconfirmed OCR values as verified measurements.
+
+### Deterministic intelligence engine
+
+Implement:
+
+- BMI calculation.
+- Absolute measurement changes.
+- Percentage changes where meaningful.
+- Body composition trend calculation.
+- Report comparisons.
+- Missing measurement detection.
+- Unit validation.
+- Measurement consistency checks.
+- Weekly progress summaries.
+- Reviewed multilingual explanation templates.
+
+Do not rely on an LLM for mathematical calculations.
+
+### Multilingual support
+
+Support:
+
+- English.
+- Telugu.
+- Hindi.
+
+Translate both the application interface and supported report explanations.
+
+Use professionally reviewed templates for sensitive wellness explanations.
+
+Provide optional browser-based voice output where supported.
+
+### Food plate analysis
+
+Allow users to upload a food photograph.
+
+When a suitable local or privacy-approved vision model is available:
+
+- Identify likely food items.
+- Estimate food groups.
+- Provide approximate nutrition ranges.
+- Suggest general balanced-meal improvements.
+- Clearly display uncertainty.
+- Allow manual corrections.
+
+Do not claim exact calorie or nutrient values from a photograph alone.
+
+If a suitable vision model is unavailable, provide a functional manual food selection workflow and clearly mark automated image analysis as unavailable.
+
+### General wellness meal planner
+
+Provide affordable Indian meal suggestions based on:
+
+- Dietary preferences.
+- Allergies.
+- Lifestyle.
+- General wellness goals.
+- Available ingredients.
+- Food budget.
+
+Do not generate therapeutic diets for medical conditions without appropriate professional involvement.
+
+### Nutrition label scanner
+
+Extract and explain:
+
+- Serving size.
+- Energy.
+- Protein.
+- Carbohydrates.
+- Fat.
+- Sugar.
+- Fibre.
+- Sodium.
+- Ingredients.
+- Allergens.
+
+Require confirmation of extracted values.
+
+### AI knowledge base
+
+Use verified nutrition information and authorised product labels.
+
+Maintain:
+
+- Source references.
+- Source version.
+- Review date.
+- Language.
+- Approval status.
+
+Do not invent citations.
+
+### AI provider abstraction
+
+Support:
+
+- Rule-based provider.
+- Optional local Ollama provider.
+- Optional approved external provider.
+- Safe fallback provider.
+
+Do not make the core application dependent on a paid AI API.
+
+Use Gemini free-tier services only with synthetic development data unless suitable production privacy arrangements are verified.
+
+Do not expose AI provider keys to the browser.
+
+Implement usage limits, timeout handling and error recovery.
+
+### AI safety
+
+The AI must never:
+
+- Diagnose diseases.
+- Prescribe medication.
+- Recommend stopping medication.
+- Claim that supplements cure diseases.
+- Guarantee weight loss.
+- Generate unsupported medical claims.
+- Recommend unsafe diets.
+- Treat body composition measurements as definitive medical diagnoses.
+
+For diabetes, thyroid disorders, hypertension, pregnancy, children, allergies and other special medical circumstances, restrict guidance appropriately and recommend qualified professional consultation when necessary.
+
+Disclose that body composition readings may vary with hydration, device accuracy and measurement conditions.
+
+---
+
+## 16. P3 — GROWTH AND COMMUNITY
+
+### Public website
+
+Build a premium, responsive marketing website containing:
+
+- Hero section.
+- SVH Nutrition Centre introduction.
+- Service information.
+- Trial membership information.
+- Wellness journey explanation.
+- Approved result stories.
+- Contact information.
+- Trial booking.
+- Login access.
+- Privacy policy.
+- Terms and conditions.
+
+Use accurate, responsible promotional language.
+
+### Lead management CRM
+
+Implement:
+
+- Enquiry registration.
+- Lead source.
+- Assigned coach.
+- Follow-up history.
+- Trial booking.
+- Lead status.
+- Conversion tracking.
+- Follow-up reminders.
+
+### Referral system
+
+Implement:
+
+- Unique invitation links.
+- Referral codes.
+- QR invitation cards.
+- Referral attribution.
+- Conversion tracking.
+
+Do not create recruitment-based earning schemes.
+
+### Offers and challenges
+
+This is a strict UI requirement.
+
+Offers and challenges must NOT have separate primary navigation options for customers or coaches.
+
+Display them using a premium Amazon-style promotional carousel on the dashboard.
+
+Carousel requirements:
+
+- Automatic rotation approximately every 5–7 seconds.
+- Manual navigation.
+- Swipe gestures.
+- Pagination indicators.
+- Pause on interaction.
+- Keyboard accessibility.
+- Reduced-motion support.
+- Responsive promotional images.
+- Clear call-to-action.
+- Automatic removal of expired campaigns.
+
+Offer management:
+
+- Title.
+- Description.
+- Promotional image.
+- Start date.
+- End date.
+- Eligibility.
+- Redemption limits.
+- Terms.
+- Activation.
+- Redemption history.
+- Campaign analytics.
+
+Challenge management:
+
+- Challenge title.
+- Description.
+- Duration.
+- Participation rules.
+- Promotional image.
+- Enrolment.
+- Progress.
+- Completion.
+- Participation history.
+
+Examples:
+
+- Balanced plate challenge.
+- Daily walking challenge.
+- Healthy habit consistency challenge.
+
+Do not implement unsafe rapid weight-loss competitions.
+
+### Result Stories
+
+Implement:
+
+- Customer experiences.
+- Blog-style stories.
+- Ratings.
+- Optional before-and-after photographs.
+- Consent verification.
+- Admin moderation.
+- Publication status.
+- Content reporting.
+- Publication consent withdrawal.
+
+Do not fabricate testimonials.
+
+Do not publish unsupported medical claims.
+
+Do not publish private body measurements without appropriate permission.
+
+### Notifications
+
+Use in-app notifications initially.
+
+Support:
+
+- Membership expiry.
+- Renewal reminders.
+- Check-up reminders.
+- Offer announcements.
+- Challenge announcements.
+- Relevant customer follow-ups.
+- Payment confirmation.
+
+Do not introduce paid SMS or WhatsApp APIs.
+
+### Support
+
+Implement:
+
+- Support tickets.
+- Feedback.
+- Complaint management.
+- Ticket status.
+- Authorised replies.
+
+---
+
+## 17. P4 — SAAS MONETISATION
+
+Build SVH as a software platform that other independent nutrition centres can subscribe to.
+
+### Club onboarding
+
+Implement:
+
+- Club registration.
+- Club approval.
+- Club administrator assignment.
+- Club branding.
+- Club configuration.
+- Subscription selection.
+- Club activation.
+
+### Proposed subscription plans
+
+Starter:
+
+- Default proposed price ₹499/month.
+- Up to 30 customers.
+- Attendance.
+- Reports.
+- Membership management.
+
+Professional:
+
+- Default proposed price ₹999/month.
+- Up to 100 customers.
+- AI report explanations.
+- Coach management.
+- Community tools.
+
+Business:
+
+- Default proposed price ₹1,999/month.
+- Higher configurable customer limits.
+- Advanced AI capabilities where available.
+- Custom club branding.
+- Business analytics.
+
+These prices are provisional and must be configurable.
+
+Do not hardcode feature limits.
+
+### SaaS billing
+
+Implement:
+
+- Subscription plans.
+- Subscription status.
+- Billing history.
+- Manual payment verification.
+- Subscription activation.
+- Renewal.
+- Upgrade.
+- Downgrade.
+- Expiry.
+- Configurable grace period.
+- Feature entitlements.
+- Customer limits.
+- Storage limits.
+- AI usage limits.
+- Usage metering.
+
+Use manual UPI payment verification initially.
+
+Provide a payment gateway abstraction for future integration.
+
+Do not activate live payment gateways without approval.
+
+Do not delete club or customer records immediately when a subscription expires.
+
+### Super Admin analytics
+
+Display:
+
+- Total clubs.
+- Active clubs.
+- Subscription distribution.
+- Monthly recurring revenue.
+- Annual recurring revenue.
+- Subscription renewals.
+- Churn.
+- Infrastructure usage.
+- AI usage.
+- Storage usage.
+- Support requests.
+
+Use actual database values, not fabricated statistics.
+
+---
+
+## 18. DATABASE REQUIREMENTS
+
+Design a normalised PostgreSQL database.
+
+Suggested table groups:
+
+Identity:
+
+- profiles
+- roles
+- user_roles
+
+Multi-tenancy:
+
+- clubs
+- club_members
+- club_settings
+
+Customers and coaches:
+
+- customers
+- customer_preferences
+- coaches
+- coach_assignments
+
+Memberships:
+
+- membership_plans
+- memberships
+- membership_adjustments
+
+Attendance:
+
+- attendance
+- serving_transactions
+
+Body analysis:
+
+- body_reports
+- report_measurements
+- report_revisions
+
+Products:
+
+- products
+- product_batches
+- inventory
+- inventory_transactions
+
+Business:
+
+- sales
+- sale_items
+- payments
+- receipts
+- expenses
+- refunds
+
+Coach earnings:
+
+- commission_rules
+- commissions
+- payouts
+
+AI:
+
+- ai_assessments
+- ai_usage
+- knowledge_sources
+
+Community:
+
+- offers
+- offer_redemptions
+- challenges
+- challenge_participants
+- result_stories
+- ratings
+- comments
+
+CRM:
+
+- leads
+- referrals
+- follow_ups
+
+Notifications:
+
+- notifications
+- notification_preferences
+
+Compliance:
+
+- consents
+- policy_versions
+- audit_logs
+- data_requests
+- retention_policies
+
+SaaS:
+
+- saas_plans
+- saas_subscriptions
+- plan_entitlements
+- usage_records
+- saas_payments
+
+Support:
+
+- support_tickets
+- support_messages
+
+These are preliminary entities, not mandatory final table names.
+
+Review and normalise the schema before implementation.
+
+Use:
+
+- UUID primary keys where appropriate.
+- Foreign keys.
+- Unique constraints.
+- Check constraints.
+- Appropriate indexes.
+- Tenant-aware relationships.
+- Created and updated timestamps.
+- Transactional financial operations.
+- RLS policies.
+- Secure storage policies.
+- Version-controlled migrations.
+
+Prevent cross-tenant relationships through database constraints.
+
+Do not create unnecessary duplicate tables.
+
+Generate an ER diagram and data dictionary.
+
+---
+
+## 19. SECURITY REQUIREMENTS
+
+Implement:
+
+- Secure authentication.
+- Administrator MFA.
+- Role-based permissions.
+- Tenant isolation.
+- Row Level Security.
+- Private storage buckets.
+- Authorised signed URLs where appropriate.
+- Input validation.
+- Output sanitisation.
+- XSS protection.
+- SQL injection prevention.
+- Rate limiting.
+- Secure session handling.
+- File type and size validation.
+- Environment variable management.
+- Audit logging.
+- Least-privilege access.
+- Financial transaction integrity.
+- Dependency security checks.
+- Backup and recovery.
+
+Never expose Supabase service-role keys.
+
+Do not store sensitive customer data in unsecured localStorage.
+
+Do not cache private health reports in the PWA service worker.
+
+Do not expose health information in application logs, analytics events or error reports.
+
+Test security using at least two independent clubs and multiple user roles.
+
+---
+
+## 20. LEGAL AND PRIVACY REQUIREMENTS
+
+Design for applicable Indian regulations and contractual obligations, including:
+
+- Digital Personal Data Protection Act and applicable rules.
+- FSSAI food labelling and advertising requirements.
+- Consumer protection requirements.
+- Direct-selling regulations.
+- Applicable GST and invoicing requirements.
+- Intellectual property requirements.
+- Applicable Herbalife distributor and nutrition club policies.
+
+Do not claim that the platform is legally certified or fully compliant without professional review.
+
+Implement:
+
+- Privacy notices.
+- Terms and conditions.
+- Consent records.
+- Refund policy configuration.
+- Grievance management.
+- Data export.
+- Data deletion workflows.
+- Consent withdrawal.
+- Product claim moderation.
+- Testimonial moderation.
+- Guardian consent safeguards where applicable.
+
+Do not onboard children into AI wellness workflows until appropriate age, consent and safety policies are established.
+
+Avoid medical treatment claims and guaranteed transformation claims.
+
+---
+
+## 21. ZERO-COST INFRASTRUCTURE STRATEGY
+
+Use:
+
+- Cloudflare Pages free tier.
+- Supabase free tier.
+- GitHub private repository.
+- Browser-based OCR.
+- Local deterministic calculations.
+- Local AI models where feasible.
+- Free open-source libraries.
+- In-app notifications.
+- Manual payment verification.
+- Free hosting subdomain.
+- Student domain benefits where eligible.
+
+Implement storage optimisation:
+
+- Compress images.
+- Use appropriate WebP conversion.
+- Store structured report values.
+- Avoid retaining unnecessary report images.
+- Avoid video uploads initially.
+- Paginate database queries.
+- Optimise database indexes.
+- Reuse validated AI explanations where appropriate.
+- Monitor infrastructure usage.
+
+Do not assume free-tier services provide unlimited resources or guaranteed availability.
+
+Implement configurable quota warnings.
+
+Provide encrypted database and file backup procedures.
+
+Test restoration before introducing real customer data.
+
+Do not automatically upgrade to paid infrastructure.
+
+---
+
+## 22. PROJECT STRUCTURE
+
+Use a maintainable feature-based architecture similar to:
+
+svh360/
+  src/
+    app/
+    assets/
+    components/
+      ui/
+      layout/
+      shared/
+      charts/
+    features/
+      auth/
+      dashboard/
+      customers/
+      coaches/
+      memberships/
+      attendance/
+      reports/
+      products/
+      inventory/
+      business/
+      ai-wellness/
+      offers/
+      challenges/
+      result-stories/
+      crm/
+      notifications/
+      compliance/
+      saas/
+      support/
+    hooks/
+    lib/
+    services/
+    providers/
+    routes/
+    types/
+    schemas/
+    utils/
+    locales/
+      en/
+      te/
+      hi/
+    styles/
+  supabase/
+    migrations/
+    functions/
+    tests/
+    seed.sql
+  public/
+  tests/
+    unit/
+    integration/
+    e2e/
+  scripts/
+  docs/
+  .env.example
+  .gitignore
+  README.md
+
+Refine this structure if necessary, but preserve modularity and separation of concerns.
+
+---
+
+## 23. REQUIRED PROJECT DOCUMENTATION
+
+Before major implementation, create:
+
+- docs/MASTER_SRS.md
+- docs/SYSTEM_ARCHITECTURE.md
+- docs/DATABASE_DESIGN.md
+- docs/ER_DIAGRAM.md
+- docs/ROLE_PERMISSION_MATRIX.md
+- docs/UI_UX_BLUEPRINT.md
+- docs/AI_ARCHITECTURE.md
+- docs/API_SPECIFICATION.md
+- docs/SECURITY_AND_PRIVACY.md
+- docs/IMPLEMENTATION_ROADMAP.md
+- docs/TESTING_STRATEGY.md
+- docs/DEPLOYMENT_GUIDE.md
+- docs/COST_CONTROL.md
+- docs/OPEN_DECISIONS.md
+- docs/PROGRESS.md
+- docs/CHANGELOG.md
+
+Keep documentation synchronised with implementation.
+
+Create an AGENTS.md project instruction file containing permanent architectural, security, UI/UX and zero-budget constraints.
+
+Do not repeatedly redesign the architecture without justification.
+
+---
+
+## 24. UNRESOLVED BUSINESS DECISIONS
+
+The following must remain configurable or pending confirmation:
+
+- Membership calendar validity.
+- Serving carry-forward rules.
+- Missed attendance policies.
+- Coach commission formulas.
+- Permitted downline depth.
+- Refund policies.
+- Body analysis device model.
+- Actual report image format.
+- Product sales permissions.
+- Customer age restrictions.
+- Guardian consent rules.
+- Final SaaS pricing.
+- Final brand logo.
+- Domain selection.
+- Local AI hardware capabilities.
+- Legal documentation approval.
+
+Do not invent final policies for these items.
+
+Record them in docs/OPEN_DECISIONS.md.
+
+Proceed with unaffected development tasks.
+
+---
+
+## 25. TESTING REQUIREMENTS
+
+Implement tests for:
+
+- Authentication.
+- Role permissions.
+- Tenant isolation.
+- Customer registration.
+- Membership activation.
+- Membership renewal.
+- Duplicate attendance prevention.
+- Serving deductions.
+- Body report validation.
+- Report comparison.
+- Financial calculations.
+- Refunds.
+- Commission adjustments.
+- Offer eligibility.
+- Challenge participation.
+- SaaS feature limits.
+- Private storage permissions.
+- AI safety.
+- Responsive layouts.
+- Accessibility.
+- Database backup and restoration.
+
+Create synthetic demo data for:
+
+- At least two independent clubs.
+- Club administrators.
+- Coaches.
+- Customers.
+- Trial memberships.
+- Monthly memberships.
+- Attendance history.
+- Body analysis reports.
+- Offers.
+- Challenges.
+- Result stories.
+- SaaS subscriptions.
+
+Demo accounts must be restricted to development or explicitly authorised demonstration environments.
+
+Do not include production passwords or secrets in the repository.
+
+---
+
+## 26. IMPLEMENTATION ORDER
+
+Do not attempt to generate the entire application in one uncontrolled operation.
+
+Work in validated phases.
+
+### Stage 0 — Planning
+
+- Inspect the current workspace.
+- Identify existing files and dependencies.
+- Create project documentation.
+- Create the implementation plan.
+- Define architecture.
+- Define database schema.
+- Define permission matrix.
+- Define UI/UX system.
+- Identify unresolved business decisions.
+- Identify infrastructure prerequisites.
+
+### Stage 1 — P0
+
+- Initialise frontend.
+- Configure development tools.
+- Implement design system.
+- Implement application layouts.
+- Configure Supabase.
+- Implement database migrations.
+- Implement authentication.
+- Implement multi-tenancy.
+- Implement permissions.
+- Implement consent and privacy.
+- Implement audit logs.
+- Test tenant isolation.
+
+### Stage 2 — P1
+
+- Implement customer management.
+- Implement coach management.
+- Implement memberships.
+- Implement attendance.
+- Implement body reports.
+- Implement progress tracking.
+- Implement products.
+- Implement inventory.
+- Implement payments and receipts.
+- Implement confidential business management.
+
+### Stage 3 — P2
+
+- Implement deterministic intelligence engine.
+- Implement OCR.
+- Implement report validation.
+- Implement report explanation.
+- Implement multilingual support.
+- Implement voice assistance.
+- Implement knowledge base.
+- Implement AI provider abstraction.
+- Implement supported AI Wellness tools.
+- Validate AI safety.
+
+### Stage 4 — P3
+
+- Implement public website.
+- Implement trial booking.
+- Implement CRM.
+- Implement referrals.
+- Implement promotional carousel.
+- Implement offers.
+- Implement challenges.
+- Implement result stories.
+- Implement notifications and support.
+
+### Stage 5 — P4
+
+- Implement Super Admin portal.
+- Implement club onboarding.
+- Implement SaaS subscriptions.
+- Implement entitlements.
+- Implement billing records.
+- Implement usage metering.
+- Implement platform analytics.
+- Validate multi-tenant operation.
+
+### Stage 6 — Validation
+
+- Run all tests.
+- Fix implementation errors.
+- Perform security review.
+- Validate accessibility.
+- Validate mobile responsiveness.
+- Validate free-tier resource usage.
+- Test backup restoration.
+- Prepare deployment documentation.
+- Prepare pilot release.
+
+At the end of every stage:
+
+1. Run linting.
+2. Run TypeScript checks.
+3. Run relevant automated tests.
+4. Run production build.
+5. Inspect browser behaviour.
+6. Check responsive layouts.
+7. Verify implemented functionality.
+8. Update documentation.
+9. Update progress tracker.
+10. Report remaining blockers.
+
+Do not mark a feature complete unless it is genuinely implemented and tested.
+
+---
+
+## 27. DEFINITION OF DONE
+
+The application is complete when:
+
+- All P0–P4 requirements are implemented or explicitly documented as blocked.
+- Authentication works.
+- Role permissions work.
+- Tenant isolation is tested.
+- Customer health records remain private.
+- Attendance is persistent and accurate.
+- Memberships and serving balances work.
+- Body reports can be recorded and compared.
+- Progress graphs use real database records.
+- AI explanations are validated.
+- Offers and challenges work through the promotional carousel.
+- Result stories support consent and moderation.
+- Business records remain confidential.
+- Multiple clubs operate independently.
+- SaaS subscriptions and usage limits work.
+- Responsive UI is premium and consistent.
+- Tests pass.
+- Production build succeeds.
+- Backup and restoration are tested.
+- Deployment documentation is complete.
+- No paid infrastructure is activated without approval.
+
+Do not claim production readiness until applicable legal, security, privacy and operational reviews are completed.
+
+---
+
+## 28. IMMEDIATE EXECUTION INSTRUCTION
+
+Begin development now.
+
+First inspect the workspace and create a detailed implementation plan.
+
+Create the project documentation and AGENTS.md.
+
+Initialise the React + Vite + TypeScript project if the workspace is empty.
+
+Set up the design system, modular folder structure, development configuration and testing infrastructure.
+
+Prepare the Supabase schema, migrations, RLS policies and authentication architecture.
+
+Proceed with P0 implementation.
+
+If external credentials or account setup are required, provide exact step-by-step instructions and continue with independent local development tasks wherever possible.
+
+Do not invent credentials or claim that an external service has been configured when it has not.
+
+Do not request unnecessary clarification for reversible technical decisions.
+
+For unresolved financial, medical, privacy or contractual decisions, document the blocker and avoid inventing policies.
+
+Work systematically, preserve existing functionality, test every implementation stage and maintain docs/PROGRESS.md as the authoritative development tracker.
+
+The final objective is a premium, secure, zero-budget-first, commercially viable SVH 360 SaaS platform.
