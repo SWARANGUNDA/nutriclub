@@ -14,6 +14,7 @@ import { ProductsPage } from '@/features/products/ProductsPage';
 import { CoachNetworkPage } from '@/features/coaches/CoachNetworkPage';
 import { ClubManagementPage } from '@/features/management/ClubManagementPage';
 import { ClubBusinessPage } from '@/features/business/ClubBusinessPage';
+import { AiWellnessPage } from '@/features/ai-wellness/AiWellnessPage';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 
 const queryClient = new QueryClient({
@@ -68,7 +69,7 @@ export function App() {
                 <Route element={<ProtectedRoute allowedRoles={['customer', 'coach']} />}>
                   <Route element={<AppShell mode="authenticated" />}>
                     <Route path="/app/dashboard" element={<CustomerDashboard />} />
-                    <Route path="/app/ai-wellness" element={<StagePlaceholder title="AI Wellness Hub" phase="Stage 3 (P2)" />} />
+                    <Route path="/app/ai-wellness" element={<AiWellnessPage />} />
                     <Route path="/app/products" element={<ProductsPage />} />
                     <Route path="/app/stories" element={<StagePlaceholder title="Result Stories" phase="Stage 4 (P3)" />} />
                   </Route>
