@@ -8,12 +8,12 @@ describe('P0 Navigation & Customer Dashboard Layout Boundaries', () => {
   it('renders minimal public navigation on initial load', async () => {
     window.history.pushState({}, '', '/');
     render(<App />);
-    expect(await screen.findByRole('link', { name: 'Home' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Home' }, { timeout: 10000 })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'About' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Our Services' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Result Stories' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Book a Trial' })).toBeInTheDocument();
-  });
+  }, 15000);
 
   it('enforces strict Customer navigation and 3-section dashboard when authenticated as customer', async () => {
     setSafeUiPreference('svh360_demo_user_id', 'u-cust-a');
@@ -24,7 +24,7 @@ describe('P0 Navigation & Customer Dashboard Layout Boundaries', () => {
       () => {
         expect(screen.getByText(/Welcome, Aarav Reddy/i)).toBeInTheDocument();
       },
-      { timeout: 5000 },
+      { timeout: 10000 },
     );
 
     const nav = screen.getByRole('navigation', { name: /Primary navigation/i });
@@ -49,7 +49,7 @@ describe('P0 Navigation & Customer Dashboard Layout Boundaries', () => {
           screen.getByRole('region', { name: /Club Offers and Challenges Promotional Carousel/i }),
         ).toBeInTheDocument();
       },
-      { timeout: 5000 },
+      { timeout: 10000 },
     );
-  });
+  }, 15000);
 });

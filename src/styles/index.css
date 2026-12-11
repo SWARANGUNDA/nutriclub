@@ -10,19 +10,24 @@
     --text-muted: #52665D;
     --brand-primary: #153F32;
     --brand-secondary: #29966C;
-    --border-line: #E1E8E4;
+    --border-line: #DCE5E0;
   }
 
   html {
     font-family: 'Inter', 'Noto Sans Telugu', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
     color: var(--text-primary);
     background-color: var(--bg-canvas);
+    scroll-behavior: smooth;
   }
 
   *:focus-visible {
     outline: 2px solid #29966C;
     outline-offset: 2px;
   }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {

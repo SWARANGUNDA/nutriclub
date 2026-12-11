@@ -119,7 +119,7 @@ export function AppShell({ mode }: { mode: 'public' | 'authenticated' }) {
               }
               className="flex items-center gap-2.5 focus-visible:outline-none"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-brand-primary text-xs font-bold text-white">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-[#153F32] to-[#29966C] text-xs font-bold text-white shadow-sm">
                 360
               </span>
               <span className="flex flex-col leading-tight">

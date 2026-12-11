@@ -349,6 +349,7 @@ export function createInitialP1Store(): P1SyntheticStore {
       name: 'Formula 1 Nutritional Shake Mix (500 g)',
       description:
         'Balanced meal-replacement nutritional shake mix used in daily club servings. Verify official tub label for flavour-specific values.',
+      imageUrl: '/images/product-formula1.jpg',
       mrpPaise: 244500,
       ingredientsText: 'Soy protein isolate, dietary fibre, vitamins & minerals blend (refer to physical pack label).',
       nutritionPerServing: {
@@ -369,6 +370,7 @@ export function createInitialP1Store(): P1SyntheticStore {
       name: 'Afresh Energy Drink Mix (50 g)',
       description:
         'Refreshing herbal tea extract beverage served at SVH Nutrition Centre. Contains natural caffeine from orange pekoe / green tea extract.',
+      imageUrl: '/images/product-afresh.jpg',
       mrpPaise: 85500,
       ingredientsText: 'Maltodextrin, orange pekoe extract, green tea extract, natural flavourings (refer to pack label).',
       nutritionPerServing: {
@@ -387,6 +389,7 @@ export function createInitialP1Store(): P1SyntheticStore {
       category: 'Protein Supplements',
       name: 'Personalised Protein Powder (200 g)',
       description: 'Soy and whey protein blend to support daily protein intake goals alongside balanced meals.',
+      imageUrl: '/images/product-protein.jpg',
       mrpPaise: 141000,
       ingredientsText: 'Soy protein isolate, whey protein concentrate (refer to physical pack label).',
       nutritionPerServing: {
@@ -405,6 +408,7 @@ export function createInitialP1Store(): P1SyntheticStore {
       category: 'Daily Nutrition Shakes',
       name: 'Formula 1 Nutritional Shake Mix (500 g)',
       description: 'Daily club shake mix stocked at VitalGreen Wellness Club.',
+      imageUrl: '/images/product-formula1.jpg',
       mrpPaise: 244500,
       ingredientsText: 'Soy protein isolate, fibre, micronutrients (refer to pack label).',
       nutritionPerServing: { servingSize: '25 g', protein: 'Approx. 9 g' },

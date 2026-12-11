@@ -96,13 +96,14 @@ export function LoginPage() {
   };
 
   return (
-    <div className="mx-auto grid max-w-4xl gap-6 py-4 md:grid-cols-2">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-xl">{t('auth.welcomeTitle')}</CardTitle>
-          <CardDescription>{t('auth.welcomeSubtitle')}</CardDescription>
-        </CardHeader>
-        <CardContent>
+    <div className="mx-auto grid max-w-5xl gap-6 py-4 lg:grid-cols-12">
+      <Card className="overflow-hidden lg:col-span-6">
+        <div className="border-b border-line bg-gradient-to-r from-[#153F32] to-[#1F5C49] p-6 text-white">
+          <Badge className="mb-2 border-white/20 bg-white/10 text-white">Secure Multi-Tenant Access</Badge>
+          <h1 className="text-xl font-semibold">{t('auth.welcomeTitle')}</h1>
+          <p className="mt-1 text-xs text-white/80">{t('auth.welcomeSubtitle')}</p>
+        </div>
+        <CardContent className="pt-6">
           <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="login-email">{t('auth.email')}</Label>
@@ -160,29 +161,31 @@ export function LoginPage() {
       </Card>
 
       {isDemoModeEnabled() ? (
-        <Card>
-          <CardHeader>
+        <Card className="lg:col-span-6">
+          <CardHeader className="border-b border-line bg-brand-tint/35">
             <div className="flex items-center justify-between">
               <CardTitle>{t('auth.quickSwitch')}</CardTitle>
               <Badge variant="warning">Synthetic Only</Badge>
             </div>
             <CardDescription>
-              Test multi-tenant isolation across two independent clubs (SVH Hyderabad & VitalGreen Vijayawada) and all 4 roles.
+              Test multi-tenant isolation across two independent clubs (SVH Hyderabad &amp; VitalGreen Vijayawada) and all 4 roles.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2">
+          <CardContent className="space-y-2.5 pt-4">
             {demoUsers.map((u) => (
               <button
                 key={u.id}
                 type="button"
                 onClick={() => void handleDemoLogin(u.id)}
-                className="flex w-full items-center justify-between rounded-md border border-line bg-canvas px-3 py-2.5 text-left transition-colors hover:border-brand-secondary hover:bg-brand-tint/40"
+                className="flex w-full items-center justify-between rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-left transition-all hover:border-brand-secondary hover:bg-brand-tint/45 hover:shadow-sm"
               >
                 <div>
-                  <p className="text-sm font-medium text-ink">{u.fullName}</p>
+                  <p className="text-sm font-semibold text-ink">{u.fullName}</p>
                   <p className="text-xs text-ink-muted">{u.email}</p>
                 </div>
-                <UserCheck className="h-4 w-4 text-brand-primary" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-brand-primary shadow-sm">
+                  <UserCheck className="h-4 w-4" />
+                </span>
               </button>
             ))}
           </CardContent>
