@@ -19,6 +19,7 @@
   - [x] `npm run typecheck` (`tsc --noEmit` 0 errors)
   - [x] `npm test` (6 test files, 27 tests passed)
   - [x] `npm run build` (`tsc -b && vite build` + PWA `NetworkOnly` exclusions)
+  - [x] Live Supabase queries/RPCs wired across P0–P4 services, `0006_triggers_rpcs_storage_and_complete_rls.sql`, & Edge Functions (`signed-storage-url`, `export-user-data`, `ai-gateway`)
   - [ ] Live Playwright browser execution (blocked locally: `npx playwright install` browser binary not yet downloaded)
   - [ ] Live Supabase migration push & `scripts/restore-db.ps1` execution (pending user's Supabase project credentials & PostgreSQL CLI)
 

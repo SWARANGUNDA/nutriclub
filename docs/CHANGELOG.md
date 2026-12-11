@@ -1,5 +1,11 @@
 # SVH 360 — Changelog
 
+## [1.5.0] — Live Supabase Wiring, Transactional RPCs & Edge Functions (2026-12-11)
+### Added
+- SQL migration `0006_triggers_rpcs_storage_and_complete_rls.sql`: `auth.users` → `profiles` auto-creation trigger, `coach_follow_ups` table & RLS, full P1–P4 RLS insert/update coverage, private `storage.objects` tenant policies, and transactional RPCs (`confirm_body_report`, `revise_body_report`, `record_sale_and_payment`, `process_refund_reversal`, `verify_saas_upi_payment`).
+- Supabase Edge Functions: `signed-storage-url` (60s signed URLs), `export-user-data` (DPDP export), and `ai-gateway` (server-side rate-limited Gemini proxy).
+- Wired live Supabase PostgREST/RPC/MFA branches across `p0Service.ts`, `p1Service.ts`, `p3Service.ts`, `p4Service.ts`, `aiProvider.ts`, and `AuthProvider.tsx` while preserving local demo mode fallback.
+
 ## [1.4.0] — Cross-Device Zero-Rate-Limit Food Plate Scanner (2026-12-11)
 ### Added
 - Built `foodVisionScanner.ts` (`scanFoodPlateOnDevice`) using lazy-loaded browser-side TensorFlow.js MobileNet (zero API keys, zero third-party rate limits, works on mobile camera, tablet, laptop, and desktop) + optional local Ollama Vision fallback.
