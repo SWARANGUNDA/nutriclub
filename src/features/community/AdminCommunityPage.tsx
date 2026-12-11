@@ -1,0 +1,300 @@
+import * as React from 'react';
+import * as Tabs from '@radix-ui/react-tabs';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check, Share2, X } from 'lucide-react';
+import { useAuth } from '@/providers/AuthProvider';
+import { p3Service } from '@/services/p3/p3Service';
+import { formatShortDate } from '@/lib/utils';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Input, Label } from '@/components/ui/FormControls';
+import { useToast } from '@/components/shared/ToastProvider';
+
+export function AdminCommunityPage() {
+  const { session } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const clubId = session?.activeClubId ?? '';
+
+  const [offerTitle, setOfferTitle] = React.useState('');
+  const [offerDesc, setOfferDesc] = React.useState('');
+  const [chalTitle, setChalTitle] = React.useState('');
+  const [chalRules, setChalRules] = React.useState('');
+
+  const campaignsQuery = useQuery({
+    queryKey: ['admin-campaigns', clubId],
+    queryFn: () => p3Service.listActiveCampaigns(clubId),
+    enabled: Boolean(clubId),
+  });
+
+  const storiesQuery = useQuery({
+    queryKey: ['admin-stories', clubId],
+    queryFn: () => p3Service.listClubStoriesForModeration(clubId, 'club_admin'),
+    enabled: Boolean(clubId),
+  });
+
+  const leadsQuery = useQuery({
+    queryKey: ['admin-leads', clubId],
+    queryFn: () => p3Service.listLeads(clubId, 'club_admin'),
+    enabled: Boolean(clubId),
+  });
+
+  const referralQuery = useQuery({
+    queryKey: ['admin-referral', clubId, session?.user.id],
+    queryFn: () => p3Service.getOrCreateReferralCode(clubId, session!.user.id, session!.user.fullName),
+    enabled: Boolean(clubId && session?.user.id),
+  });
+
+  const createOfferMutation = useMutation({
+    mutationFn: () =>
+      p3Service.createOffer(clubId, 'club_admin', {
+        title: offerTitle,
+        description: offerDesc,
+        accentLabel: 'CLUB OFFER',
+        startDate: '2026-12-01',
+        endDate: '2027-03-31',
+        eligibility: 'All Active Members',
+        redemptionLimit: 100,
+        termsText: 'Configurable club offer terms',
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-campaigns', clubId] });
+      toast({ title: 'Offer published to dashboard carousel', variant: 'success' });
+      setOfferTitle('');
+      setOfferDesc('');
+    },
+  });
+
+  const createChallengeMutation = useMutation({
+    mutationFn: () =>
+      p3Service.createChallenge(clubId, 'club_admin', {
+        title: chalTitle,
+        description: chalRules,
+        durationDays: 14,
+        rulesText: chalRules,
+        startDate: '2026-12-01',
+        endDate: '2027-03-31',
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-campaigns', clubId] });
+      toast({ title: 'Challenge published', variant: 'success' });
+      setChalTitle('');
+      setChalRules('');
+    },
+    onError: (err) => {
+      toast({ title: 'Challenge blocked', description: err instanceof Error ? err.message : 'Error', variant: 'error' });
+    },
+  });
+
+  const moderateStoryMutation = useMutation({
+    mutationFn: ({ storyId, status }: { storyId: string; status: 'approved' | 'rejected' }) =>
+      p3Service.moderateStory(clubId, 'club_admin', storyId, status),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-stories', clubId] });
+      toast({ title: 'Story moderation updated', variant: 'success' });
+    },
+  });
+
+  const updateLeadMutation = useMutation({
+    mutationFn: ({ leadId, status }: { leadId: string; status: 'contacted' | 'converted' }) =>
+      p3Service.updateLeadStatus(clubId, 'club_admin', leadId, status),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-leads', clubId] });
+      toast({ title: 'Lead status updated', variant: 'success' });
+    },
+  });
+
+  if (!session) return null;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">Community, Campaigns &amp; Lead CRM</h1>
+        <p className="text-sm text-ink-muted">
+          Manage dashboard carousel offers &amp; challenges, moderate Result Stories, and convert trial leads.
+        </p>
+      </div>
+
+      <Tabs.Root defaultValue="campaigns" className="space-y-4">
+        <Tabs.List className="flex flex-wrap gap-1.5 border-b border-line pb-2">
+          {[
+            { value: 'campaigns', label: 'Offers & Challenges' },
+            { value: 'stories', label: 'Story Moderation' },
+            { value: 'leads', label: 'Leads CRM & Referrals' },
+          ].map((tab) => (
+            <Tabs.Trigger
+              key={tab.value}
+              value={tab.value}
+              className="rounded-md px-3 py-1.5 text-sm font-medium text-ink-muted data-[state=active]:bg-brand-primary data-[state=active]:text-white"
+            >
+              {tab.label}
+            </Tabs.Trigger>
+          ))}
+        </Tabs.List>
+
+        <Tabs.Content value="campaigns" className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Publish Club Offer</CardTitle>
+              <CardDescription>Displayed automatically in the Customer/Coach dashboard carousel.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  createOfferMutation.mutate();
+                }}
+                className="space-y-3"
+              >
+                <Label htmlFor="off-title">Offer Title</Label>
+                <Input id="off-title" required value={offerTitle} onChange={(e) => setOfferTitle(e.target.value)} />
+                <Label htmlFor="off-desc">Description</Label>
+                <Input id="off-desc" required value={offerDesc} onChange={(e) => setOfferDesc(e.target.value)} />
+                <Button type="submit">Publish Offer</Button>
+              </form>
+              <div className="space-y-2 pt-3 text-xs">
+                {(campaignsQuery.data?.offers ?? []).map((o) => (
+                  <div key={o.id} className="flex justify-between rounded bg-canvas px-3 py-2">
+                    <span className="font-medium text-ink">{o.title}</span>
+                    <Badge variant="outline">
+                      {o.redemptionsCount}/{o.redemptionLimit}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Publish Healthy Habit Challenge</CardTitle>
+              <CardDescription>Unsafe rapid weight-loss competitions are blocked automatically.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  createChallengeMutation.mutate();
+                }}
+                className="space-y-3"
+              >
+                <Label htmlFor="ch-title">Challenge Title</Label>
+                <Input id="ch-title" required value={chalTitle} onChange={(e) => setChalTitle(e.target.value)} />
+                <Label htmlFor="ch-rules">Participation Rules</Label>
+                <Input id="ch-rules" required value={chalRules} onChange={(e) => setChalRules(e.target.value)} />
+                <Button type="submit">Publish Challenge</Button>
+              </form>
+              <div className="space-y-2 pt-3 text-xs">
+                {(campaignsQuery.data?.challenges ?? []).map((c) => (
+                  <div key={c.id} className="flex justify-between rounded bg-canvas px-3 py-2">
+                    <span className="font-medium text-ink">{c.title}</span>
+                    <Badge variant="default">{c.participantsCount} joined</Badge>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </Tabs.Content>
+
+        <Tabs.Content value="stories">
+          <Card>
+            <CardHeader>
+              <CardTitle>Result Story Moderation Queue</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {(storiesQuery.data ?? []).map((s) => (
+                <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-canvas p-3 text-xs">
+                  <div className="max-w-xl">
+                    <p className="font-semibold text-ink">
+                      {s.title} <span className="font-normal text-ink-muted">by {s.authorDisplayName}</span>
+                    </p>
+                    <p className="mt-1 text-ink-muted">{s.storyText}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={s.moderationStatus === 'approved' ? 'success' : 'warning'}>
+                      {s.moderationStatus}
+                    </Badge>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => moderateStoryMutation.mutate({ storyId: s.id, status: 'approved' })}
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      Approve
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => moderateStoryMutation.mutate({ storyId: s.id, status: 'rejected' })}
+                    >
+                      <X className="h-3.5 w-3.5 text-semantic-error" />
+                      Reject
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </Tabs.Content>
+
+        <Tabs.Content value="leads" className="grid gap-6 lg:grid-cols-3">
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle>Trial Bookings &amp; Lead CRM</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2.5 text-xs">
+              {(leadsQuery.data ?? []).map((lead) => (
+                <div key={lead.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-canvas p-3">
+                  <div>
+                    <p className="font-semibold text-ink">
+                      {lead.fullName} ({lead.phone})
+                    </p>
+                    <p className="text-ink-muted">
+                      Source: {lead.source} • Preferred Trial: {formatShortDate(lead.preferredTrialDate)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={lead.status === 'converted' ? 'success' : 'info'}>{lead.status}</Badge>
+                    {lead.status !== 'converted' ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => updateLeadMutation.mutate({ leadId: lead.id, status: 'converted' })}
+                      >
+                        Mark Converted
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Share2 className="h-4 w-4 text-brand-primary" />
+                Club Referral Attribution
+              </CardTitle>
+              <CardDescription>Invitation tracking only (zero recruitment-based pay).</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              {referralQuery.data ? (
+                <div className="rounded-md bg-canvas p-3">
+                  <p className="text-xs text-ink-muted">Your Invitation Code</p>
+                  <p className="mt-1 font-mono text-base font-semibold text-brand-primary">
+                    {referralQuery.data.referralCode}
+                  </p>
+                  <p className="mt-1 text-xs text-ink-muted">
+                    Converted Trials: {referralQuery.data.conversionsCount}
+                  </p>
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+        </Tabs.Content>
+      </Tabs.Root>
+    </div>
+  );
+}

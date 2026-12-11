@@ -40,6 +40,10 @@ describe('P0 Navigation & Customer Dashboard Layout Boundaries', () => {
     expect(screen.getByText(/1\. Progress Tracking/i)).toBeInTheDocument();
     expect(screen.getByText(/2\. Attendance & Serving Balance/i)).toBeInTheDocument();
     expect(screen.getByText(/3\. Body Analysis Report History/i)).toBeInTheDocument();
-    expect(screen.getByText(/Club Offers & Challenges Carousel/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.getByRole('region', { name: /Club Offers and Challenges Promotional Carousel/i }),
+      ).toBeInTheDocument();
+    });
   });
 });
