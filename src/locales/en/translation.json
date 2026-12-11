@@ -1,0 +1,66 @@
+{
+  "brand": {
+    "name": "SVH 360",
+    "subtitle": "SVH Nutrition Centre Platform"
+  },
+  "nav": {
+    "home": "Home",
+    "about": "About",
+    "services": "Our Services",
+    "stories": "Result Stories",
+    "bookTrial": "Book a Trial",
+    "login": "Login",
+    "dashboard": "Dashboard",
+    "aiWellness": "AI Wellness",
+    "products": "Products",
+    "myNetwork": "My Network",
+    "management": "Management",
+    "business": "Business",
+    "community": "Community",
+    "overview": "Overview",
+    "clubs": "Clubs",
+    "billing": "Billing",
+    "platform": "Platform"
+  },
+  "profileMenu": {
+    "profile": "My profile",
+    "membership": "My membership",
+    "payments": "Payment history",
+    "challenges": "My challenges",
+    "offers": "My redeemed offers",
+    "language": "Language preferences",
+    "privacy": "Privacy and consent",
+    "settings": "Settings",
+    "support": "Help and support",
+    "signOut": "Sign out"
+  },
+  "auth": {
+    "welcomeTitle": "Sign in to SVH 360",
+    "welcomeSubtitle": "Secure multi-tenant nutrition & wellness access",
+    "email": "Email address",
+    "password": "Password",
+    "signIn": "Sign in",
+    "forgotPassword": "Forgot password?",
+    "createAccount": "Register as Member",
+    "demoBanner": "Development Demo Mode — Synthetic Data Only (No real customer health data)",
+    "quickSwitch": "Synthetic Role Switcher (Dev Demo)",
+    "mfaTitle": "Administrator Multi-Factor Authentication",
+    "mfaSubtitle": "TOTP 2FA verification protects club operations and financial records."
+  },
+  "compliance": {
+    "title": "Privacy, Consent & Data Controls",
+    "draftNotice": "DRAFT — FOR PROFESSIONAL LEGAL REVIEW",
+    "necessaryTitle": "Necessary Service Processing",
+    "optionalTitle": "Optional Wellness & Community Consents",
+    "exportData": "Request Personal Data Export",
+    "deleteAccount": "Request Account Deletion",
+    "grievanceTitle": "Complaints & Privacy Grievances"
+  },
+  "common": {
+    "loading": "Loading...",
+    "save": "Save changes",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "language": "Language"
+  }
+}
