@@ -1,12 +1,15 @@
 # SVH 360 — Changelog
 
+## [1.0.0-pilot] — Stage 6: Validation & Pilot Readiness (2026-12-11)
+### Added
+- Route-level `React.lazy` code splitting and Vite `manualChunks` vendor optimization (`vendor-react`, `vendor-query-forms`, `vendor-charts`, `vendor-supabase`).
+- Playwright configuration (`playwright.config.ts`) and E2E smoke/responsive spec (`tests/e2e/svh360.spec.ts`).
+- Full P0–P4 RLS assertion coverage in `supabase/tests/01_rls_tenant_isolation.sql`.
+- Verified security scan, ESLint, strict TypeScript typecheck, 27 Vitest unit/integration tests, and production PWA build.
+
 ## [0.6.0] — Stage 5: P4 SaaS Monetisation & Super Admin (2026-12-11)
 ### Added
-- PostgreSQL migration `0005_p4_saas_monetisation.sql` (`saas_plans`, `plan_entitlements`, `saas_subscriptions`, `saas_payments`, `usage_records`, `platform_announcements`).
-- Payment Gateway Abstraction (`paymentGateway.ts`) using `ManualUpiGatewayAdapter` with zero-cost manual verification.
-- Super Admin pages (`SuperAdminOverviewPage`, `SuperAdminClubsPage`, `SuperAdminBillingPage`, `SuperAdminPlatformPage`) displaying real database MRR/ARR, plan distribution, club onboarding/suspension, quota usage, and manual UPI verification without exposing private customer health records or club margins.
-- Club Admin Dashboard SaaS subscription & quota monitoring card.
-- Added P4 unit/integration test suite (`tests/unit/p4SaasMonetisation.test.ts`).
+- Configurable SaaS plans, entitlements, manual UPI billing verification, usage metering, payment gateway abstraction & Super Admin portal.
 
 ## [0.5.0] — Stage 4: P3 Growth & Community (2026-12-11)
 ### Added

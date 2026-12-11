@@ -5,10 +5,10 @@ import { App } from '@/app/App';
 import { setSafeUiPreference } from '@/lib/storage';
 
 describe('P0 Navigation & Customer Dashboard Layout Boundaries', () => {
-  it('renders minimal public navigation on initial load', () => {
+  it('renders minimal public navigation on initial load', async () => {
     window.history.pushState({}, '', '/');
     render(<App />);
-    expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Home' }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'About' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Our Services' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Result Stories' })).toBeInTheDocument();
@@ -20,9 +20,12 @@ describe('P0 Navigation & Customer Dashboard Layout Boundaries', () => {
     window.history.pushState({}, '', '/app/dashboard');
     render(<App />);
 
-    await waitFor(() => {
-      expect(screen.getByText(/Welcome, Aarav Reddy/i)).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByText(/Welcome, Aarav Reddy/i)).toBeInTheDocument();
+      },
+      { timeout: 5000 },
+    );
 
     const nav = screen.getByRole('navigation', { name: /Primary navigation/i });
     expect(nav).toHaveTextContent('Dashboard');
@@ -40,10 +43,13 @@ describe('P0 Navigation & Customer Dashboard Layout Boundaries', () => {
     expect(screen.getByText(/1\. Progress Tracking/i)).toBeInTheDocument();
     expect(screen.getByText(/2\. Attendance & Serving Balance/i)).toBeInTheDocument();
     expect(screen.getByText(/3\. Body Analysis Report History/i)).toBeInTheDocument();
-    await waitFor(() => {
-      expect(
-        screen.getByRole('region', { name: /Club Offers and Challenges Promotional Carousel/i }),
-      ).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(
+          screen.getByRole('region', { name: /Club Offers and Challenges Promotional Carousel/i }),
+        ).toBeInTheDocument();
+      },
+      { timeout: 5000 },
+    );
   });
 });
