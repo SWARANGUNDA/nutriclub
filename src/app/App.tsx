@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
@@ -5,24 +6,74 @@ import { AuthProvider } from '@/providers/AuthProvider';
 import { ToastProvider } from '@/components/shared/ToastProvider';
 import { AppShell } from '@/components/layout/AppShell';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
-import { LoginPage, RegisterPage } from '@/features/auth/AuthPages';
-import { PrivacyConsentPage, ProfilePage, SupportPage } from '@/features/compliance/CompliancePages';
-import {
-  SuperAdminBillingPage,
-  SuperAdminClubsPage,
-  SuperAdminOverviewPage,
-  SuperAdminPlatformPage,
-} from '@/features/saas/SuperAdminPages';
-import { CustomerDashboard } from '@/features/dashboard/CustomerDashboard';
-import { ClubAdminDashboard } from '@/features/dashboard/ClubAdminDashboard';
-import { ProductsPage } from '@/features/products/ProductsPage';
-import { CoachNetworkPage } from '@/features/coaches/CoachNetworkPage';
-import { ClubManagementPage } from '@/features/management/ClubManagementPage';
-import { ClubBusinessPage } from '@/features/business/ClubBusinessPage';
-import { AiWellnessPage } from '@/features/ai-wellness/AiWellnessPage';
-import { AboutPage, BookTrialPage, PublicHomePage, ServicesPage } from '@/features/public/PublicPages';
-import { ResultStoriesPage } from '@/features/result-stories/ResultStoriesPage';
-import { AdminCommunityPage } from '@/features/community/AdminCommunityPage';
+import { Skeleton } from '@/components/ui/States';
+
+const PublicHomePage = React.lazy(() =>
+  import('@/features/public/PublicPages').then((m) => ({ default: m.PublicHomePage })),
+);
+const AboutPage = React.lazy(() =>
+  import('@/features/public/PublicPages').then((m) => ({ default: m.AboutPage })),
+);
+const ServicesPage = React.lazy(() =>
+  import('@/features/public/PublicPages').then((m) => ({ default: m.ServicesPage })),
+);
+const BookTrialPage = React.lazy(() =>
+  import('@/features/public/PublicPages').then((m) => ({ default: m.BookTrialPage })),
+);
+const LoginPage = React.lazy(() =>
+  import('@/features/auth/AuthPages').then((m) => ({ default: m.LoginPage })),
+);
+const RegisterPage = React.lazy(() =>
+  import('@/features/auth/AuthPages').then((m) => ({ default: m.RegisterPage })),
+);
+const ProfilePage = React.lazy(() =>
+  import('@/features/compliance/CompliancePages').then((m) => ({ default: m.ProfilePage })),
+);
+const PrivacyConsentPage = React.lazy(() =>
+  import('@/features/compliance/CompliancePages').then((m) => ({ default: m.PrivacyConsentPage })),
+);
+const SupportPage = React.lazy(() =>
+  import('@/features/compliance/CompliancePages').then((m) => ({ default: m.SupportPage })),
+);
+const CustomerDashboard = React.lazy(() =>
+  import('@/features/dashboard/CustomerDashboard').then((m) => ({ default: m.CustomerDashboard })),
+);
+const ClubAdminDashboard = React.lazy(() =>
+  import('@/features/dashboard/ClubAdminDashboard').then((m) => ({ default: m.ClubAdminDashboard })),
+);
+const ProductsPage = React.lazy(() =>
+  import('@/features/products/ProductsPage').then((m) => ({ default: m.ProductsPage })),
+);
+const CoachNetworkPage = React.lazy(() =>
+  import('@/features/coaches/CoachNetworkPage').then((m) => ({ default: m.CoachNetworkPage })),
+);
+const ClubManagementPage = React.lazy(() =>
+  import('@/features/management/ClubManagementPage').then((m) => ({ default: m.ClubManagementPage })),
+);
+const ClubBusinessPage = React.lazy(() =>
+  import('@/features/business/ClubBusinessPage').then((m) => ({ default: m.ClubBusinessPage })),
+);
+const AiWellnessPage = React.lazy(() =>
+  import('@/features/ai-wellness/AiWellnessPage').then((m) => ({ default: m.AiWellnessPage })),
+);
+const ResultStoriesPage = React.lazy(() =>
+  import('@/features/result-stories/ResultStoriesPage').then((m) => ({ default: m.ResultStoriesPage })),
+);
+const AdminCommunityPage = React.lazy(() =>
+  import('@/features/community/AdminCommunityPage').then((m) => ({ default: m.AdminCommunityPage })),
+);
+const SuperAdminOverviewPage = React.lazy(() =>
+  import('@/features/saas/SuperAdminPages').then((m) => ({ default: m.SuperAdminOverviewPage })),
+);
+const SuperAdminClubsPage = React.lazy(() =>
+  import('@/features/saas/SuperAdminPages').then((m) => ({ default: m.SuperAdminClubsPage })),
+);
+const SuperAdminBillingPage = React.lazy(() =>
+  import('@/features/saas/SuperAdminPages').then((m) => ({ default: m.SuperAdminBillingPage })),
+);
+const SuperAdminPlatformPage = React.lazy(() =>
+  import('@/features/saas/SuperAdminPages').then((m) => ({ default: m.SuperAdminPlatformPage })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -33,6 +84,15 @@ const queryClient = new QueryClient({
   },
 });
 
+function RouteFallback() {
+  return (
+    <div className="space-y-4 py-4">
+      <Skeleton className="h-8 w-1/3" />
+      <Skeleton className="h-44 w-full" />
+    </div>
+  );
+}
+
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
@@ -40,66 +100,68 @@ export function App() {
         <ToastProvider>
           <AuthProvider>
             <BrowserRouter>
-              <Routes>
-                {/* Public Routes */}
-                <Route element={<AppShell mode="public" />}>
-                  <Route path="/" element={<PublicHomePage />} />
-                  <Route path="/about" element={<AboutPage />} />
-                  <Route path="/services" element={<ServicesPage />} />
-                  <Route path="/stories" element={<ResultStoriesPage />} />
-                  <Route path="/book-trial" element={<BookTrialPage />} />
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/register" element={<RegisterPage />} />
-                </Route>
-
-                {/* Shared Authenticated Account & Compliance Routes */}
-                <Route element={<ProtectedRoute allowedRoles={['customer', 'coach', 'club_admin', 'super_admin']} />}>
-                  <Route element={<AppShell mode="authenticated" />}>
-                    <Route path="/account/profile" element={<ProfilePage />} />
-                    <Route path="/account/privacy" element={<PrivacyConsentPage />} />
-                    <Route path="/account/support" element={<SupportPage />} />
+              <React.Suspense fallback={<RouteFallback />}>
+                <Routes>
+                  {/* Public Routes */}
+                  <Route element={<AppShell mode="public" />}>
+                    <Route path="/" element={<PublicHomePage />} />
+                    <Route path="/about" element={<AboutPage />} />
+                    <Route path="/services" element={<ServicesPage />} />
+                    <Route path="/stories" element={<ResultStoriesPage />} />
+                    <Route path="/book-trial" element={<BookTrialPage />} />
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
                   </Route>
-                </Route>
 
-                {/* Customer & Coach Routes */}
-                <Route element={<ProtectedRoute allowedRoles={['customer', 'coach']} />}>
-                  <Route element={<AppShell mode="authenticated" />}>
-                    <Route path="/app/dashboard" element={<CustomerDashboard />} />
-                    <Route path="/app/ai-wellness" element={<AiWellnessPage />} />
-                    <Route path="/app/products" element={<ProductsPage />} />
-                    <Route path="/app/stories" element={<ResultStoriesPage />} />
+                  {/* Shared Authenticated Account & Compliance Routes */}
+                  <Route element={<ProtectedRoute allowedRoles={['customer', 'coach', 'club_admin', 'super_admin']} />}>
+                    <Route element={<AppShell mode="authenticated" />}>
+                      <Route path="/account/profile" element={<ProfilePage />} />
+                      <Route path="/account/privacy" element={<PrivacyConsentPage />} />
+                      <Route path="/account/support" element={<SupportPage />} />
+                    </Route>
                   </Route>
-                </Route>
 
-                {/* Coach-only Route */}
-                <Route element={<ProtectedRoute allowedRoles={['coach']} />}>
-                  <Route element={<AppShell mode="authenticated" />}>
-                    <Route path="/app/network" element={<CoachNetworkPage />} />
+                  {/* Customer & Coach Routes */}
+                  <Route element={<ProtectedRoute allowedRoles={['customer', 'coach']} />}>
+                    <Route element={<AppShell mode="authenticated" />}>
+                      <Route path="/app/dashboard" element={<CustomerDashboard />} />
+                      <Route path="/app/ai-wellness" element={<AiWellnessPage />} />
+                      <Route path="/app/products" element={<ProductsPage />} />
+                      <Route path="/app/stories" element={<ResultStoriesPage />} />
+                    </Route>
                   </Route>
-                </Route>
 
-                {/* Club Admin Routes */}
-                <Route element={<ProtectedRoute allowedRoles={['club_admin']} />}>
-                  <Route element={<AppShell mode="authenticated" />}>
-                    <Route path="/admin/dashboard" element={<ClubAdminDashboard />} />
-                    <Route path="/admin/management" element={<ClubManagementPage />} />
-                    <Route path="/admin/business" element={<ClubBusinessPage />} />
-                    <Route path="/admin/community" element={<AdminCommunityPage />} />
+                  {/* Coach-only Route */}
+                  <Route element={<ProtectedRoute allowedRoles={['coach']} />}>
+                    <Route element={<AppShell mode="authenticated" />}>
+                      <Route path="/app/network" element={<CoachNetworkPage />} />
+                    </Route>
                   </Route>
-                </Route>
 
-                {/* Super Admin Routes */}
-                <Route element={<ProtectedRoute allowedRoles={['super_admin']} />}>
-                  <Route element={<AppShell mode="authenticated" />}>
-                    <Route path="/platform/overview" element={<SuperAdminOverviewPage />} />
-                    <Route path="/platform/clubs" element={<SuperAdminClubsPage />} />
-                    <Route path="/platform/billing" element={<SuperAdminBillingPage />} />
-                    <Route path="/platform/settings" element={<SuperAdminPlatformPage />} />
+                  {/* Club Admin Routes */}
+                  <Route element={<ProtectedRoute allowedRoles={['club_admin']} />}>
+                    <Route element={<AppShell mode="authenticated" />}>
+                      <Route path="/admin/dashboard" element={<ClubAdminDashboard />} />
+                      <Route path="/admin/management" element={<ClubManagementPage />} />
+                      <Route path="/admin/business" element={<ClubBusinessPage />} />
+                      <Route path="/admin/community" element={<AdminCommunityPage />} />
+                    </Route>
                   </Route>
-                </Route>
 
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
+                  {/* Super Admin Routes */}
+                  <Route element={<ProtectedRoute allowedRoles={['super_admin']} />}>
+                    <Route element={<AppShell mode="authenticated" />}>
+                      <Route path="/platform/overview" element={<SuperAdminOverviewPage />} />
+                      <Route path="/platform/clubs" element={<SuperAdminClubsPage />} />
+                      <Route path="/platform/billing" element={<SuperAdminBillingPage />} />
+                      <Route path="/platform/settings" element={<SuperAdminPlatformPage />} />
+                    </Route>
+                  </Route>
+
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </React.Suspense>
             </BrowserRouter>
           </AuthProvider>
         </ToastProvider>
