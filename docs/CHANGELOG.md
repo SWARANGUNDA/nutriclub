@@ -1,5 +1,13 @@
 # SVH 360 — Changelog
 
+## [1.2.0-ui] — Reference-Aligned Visual Polish & Color Palette (2026-12-11)
+### Changed
+- Added subtle botanical radial-gradient canvas backdrop (`index.css`).
+- Upgraded `AppShell.tsx` with botanical leaf logo emblem, icon-pill navigation tabs, solid `#153F32` active tab pills, and avatar badge.
+- Upgraded `PromotionalCarousel.tsx` with dark-forest-to-photo blended banner, warm gold price/offer highlights, cream-gold CTA pill (`#F7E5AE`), circular translucent controls, and centered pill dots.
+- Upgraded `CustomerDashboard.tsx` to asymmetric 2-column layout with pastel color-coded metric tiles (mint, lavender, peach, sky-blue), emerald `AreaChart` + `Total Change` highlight card, circular SVG serving-balance progress ring, and `View History` / `View All` modals.
+- Applied matching pastel KPI cards to `ClubAdminDashboard.tsx` and `SuperAdminPages.tsx`.
+
 ## [1.1.0-ui] — Visual Design Upgrade & Studio Photography (2026-12-11)
 ### Added & Improved
 - Generated and bundled local studio photography in `public/images/` (`hero-wellness.jpg`, `product-formula1.jpg`, `product-afresh.jpg`, `product-protein.jpg`, `carousel-plate.jpg`).

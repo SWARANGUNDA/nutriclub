@@ -1,11 +1,9 @@
 import * as React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Sparkles, Trophy } from 'lucide-react';
+import { ArrowRight, Calendar, ChevronLeft, ChevronRight, Sparkles, Trophy, Users } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
 import { p3Service } from '@/services/p3/p3Service';
 import { formatShortDate } from '@/lib/utils';
-import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/shared/ToastProvider';
 
 interface CarouselSlide {
@@ -13,9 +11,17 @@ interface CarouselSlide {
   kind: 'offer' | 'challenge';
   badge: string;
   title: string;
+  highlight?: string;
   description: string;
-  meta: string;
+  validUntil: string;
+  eligibility: string;
   imageUrl: string;
+}
+
+function splitTitlePrice(title: string): { main: string; price?: string } {
+  const match = title.match(/^(.*?)\s*[—–-]\s*(₹[\d,]+)$/);
+  if (!match) return { main: title };
+  return { main: match[1]!.trim(), price: match[2]!.trim() };
 }
 
 export function PromotionalCarousel() {
@@ -36,22 +42,28 @@ export function PromotionalCarousel() {
 
   const slides: CarouselSlide[] = React.useMemo(() => {
     if (!campaignsQuery.data) return [];
-    const offerSlides: CarouselSlide[] = campaignsQuery.data.offers.map((o) => ({
-      id: o.id,
-      kind: 'offer',
-      badge: o.accentLabel,
-      title: o.title,
-      description: o.description,
-      meta: `Valid until ${formatShortDate(o.endDate)} • ${o.eligibility}`,
-      imageUrl: '/images/hero-wellness.jpg',
-    }));
+    const offerSlides: CarouselSlide[] = campaignsQuery.data.offers.map((o) => {
+      const split = splitTitlePrice(o.title);
+      return {
+        id: o.id,
+        kind: 'offer',
+        badge: o.accentLabel,
+        title: split.main,
+        highlight: split.price,
+        description: o.description,
+        validUntil: `Valid until ${formatShortDate(o.endDate)}`,
+        eligibility: o.eligibility,
+        imageUrl: '/images/hero-wellness.jpg',
+      };
+    });
     const challengeSlides: CarouselSlide[] = campaignsQuery.data.challenges.map((c) => ({
       id: c.id,
       kind: 'challenge',
       badge: `${c.durationDays}-DAY CHALLENGE`,
       title: c.title,
       description: c.description,
-      meta: `${c.participantsCount} members enrolled • Ends ${formatShortDate(c.endDate)}`,
+      validUntil: `Ends ${formatShortDate(c.endDate)}`,
+      eligibility: `${c.participantsCount} members enrolled`,
       imageUrl: '/images/carousel-plate.jpg',
     }));
     return [...offerSlides, ...challengeSlides];
@@ -120,32 +132,57 @@ export function PromotionalCarousel() {
         if (endX - touchStartX.current > 40) prev();
         touchStartX.current = null;
       }}
-      className="overflow-hidden rounded-xl border border-[#CBE0D5] bg-surface shadow-card"
+      className="relative overflow-hidden rounded-2xl bg-[#0D3A2B] text-white shadow-elevated"
     >
-      <div className="grid items-stretch bg-gradient-to-r from-[#153F32] via-[#1B5140] to-[#236A53] text-white md:grid-cols-12">
-        <div className="flex flex-col justify-between gap-4 p-6 md:col-span-8">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Badge className="border-0 bg-[#E8B24B] text-[#17251F] font-semibold">
-                {current.kind === 'offer' ? (
-                  <Sparkles className="mr-1 h-3 w-3" />
-                ) : (
-                  <Trophy className="mr-1 h-3 w-3" />
-                )}
-                {current.badge}
-              </Badge>
-              <span className="text-xs text-white/75">
-                {safeIndex + 1} / {slides.length}
-              </span>
-            </div>
-            <h3 className="text-xl font-semibold tracking-tight sm:text-2xl">{current.title}</h3>
-            <p className="max-w-2xl text-sm leading-relaxed text-white/90">{current.description}</p>
-            <p className="text-xs text-white/75">{current.meta}</p>
+      {/* Background Split Photography with Smooth Left-to-Right Botanical Blend */}
+      <div className="relative grid min-h-[220px] items-center md:grid-cols-12">
+        <div
+          className="pointer-events-none absolute inset-y-0 right-0 hidden w-full md:block md:w-[55%]"
+          aria-hidden="true"
+        >
+          <img src={current.imageUrl} alt="" className="h-full w-full object-cover object-center" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0D3A2B] via-[#0D3A2B]/65 to-transparent" />
+        </div>
+
+        {/* Left Content */}
+        <div className="relative z-10 space-y-3 px-12 py-6 md:col-span-8 md:pl-14">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#FBE082] backdrop-blur-sm">
+              {current.kind === 'offer' ? (
+                <Sparkles className="h-3 w-3" />
+              ) : (
+                <Trophy className="h-3 w-3" />
+              )}
+              {current.badge}
+            </span>
+            <span className="text-xs font-medium text-white/75">
+              {safeIndex + 1} / {slides.length}
+            </span>
+          </div>
+
+          <h3 className="text-xl font-bold tracking-tight sm:text-2xl">
+            {current.title}
+            {current.highlight ? (
+              <span className="text-[#F5C542]"> — {current.highlight}</span>
+            ) : null}
+          </h3>
+
+          <p className="max-w-xl text-sm leading-relaxed text-white/90">{current.description}</p>
+
+          <div className="flex flex-wrap items-center gap-4 text-xs text-white/80">
+            <span className="flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5 text-[#AEE4C9]" />
+              {current.validUntil}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Users className="h-3.5 w-3.5 text-[#AEE4C9]" />
+              {current.eligibility}
+            </span>
           </div>
 
           <div className="pt-1">
-            <Button
-              variant="secondary"
+            <button
+              type="button"
               onClick={() => {
                 if (current.kind === 'offer') {
                   activateOfferMutation.mutate(current.id);
@@ -153,21 +190,40 @@ export function PromotionalCarousel() {
                   enrollChallengeMutation.mutate(current.id);
                 }
               }}
+              className="inline-flex items-center gap-2 rounded-full bg-[#F7E5AE] px-5 py-2 text-xs font-bold text-[#153F32] shadow-sm transition-all hover:bg-[#F3D88B]"
             >
               {current.kind === 'offer' ? 'Activate Offer' : 'Join Challenge'}
-            </Button>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
           </div>
-        </div>
-
-        <div className="relative hidden overflow-hidden md:col-span-4 md:block">
-          <img src={current.imageUrl} alt={current.title} className="h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#236A53] via-transparent to-transparent" />
         </div>
       </div>
 
+      {/* Side Circular Controls & Bottom Center Pagination Pill */}
       {slides.length > 1 ? (
-        <div className="flex items-center justify-between border-t border-line bg-surface px-4 py-2">
-          <div className="flex items-center gap-1.5" role="tablist" aria-label="Campaign slides">
+        <>
+          <button
+            type="button"
+            aria-label="Previous campaign"
+            onClick={prev}
+            className="absolute left-3 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/30 text-white backdrop-blur-sm transition hover:bg-black/50"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Next campaign"
+            onClick={next}
+            className="absolute right-3 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/30 text-white backdrop-blur-sm transition hover:bg-black/50"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+
+          <div
+            className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 shadow-sm"
+            role="tablist"
+            aria-label="Campaign slides"
+          >
             {slides.map((s, idx) => (
               <button
                 key={s.id}
@@ -177,20 +233,12 @@ export function PromotionalCarousel() {
                 aria-label={`View slide ${idx + 1}: ${s.title}`}
                 onClick={() => setActiveIndex(idx)}
                 className={`h-2 rounded-full transition-all ${
-                  idx === safeIndex ? 'w-7 bg-brand-primary' : 'w-2 bg-line hover:bg-ink-subtle'
+                  idx === safeIndex ? 'w-5 bg-[#153F32]' : 'w-2 bg-[#CBD8D0] hover:bg-ink-subtle'
                 }`}
               />
             ))}
           </div>
-          <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" aria-label="Previous campaign" onClick={prev}>
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button variant="ghost" size="icon" aria-label="Next campaign" onClick={next}>
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+        </>
       ) : null}
     </section>
   );
