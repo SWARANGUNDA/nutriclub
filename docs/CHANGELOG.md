@@ -1,12 +1,16 @@
 # SVH 360 — Changelog
 
+## [0.6.0] — Stage 5: P4 SaaS Monetisation & Super Admin (2026-12-11)
+### Added
+- PostgreSQL migration `0005_p4_saas_monetisation.sql` (`saas_plans`, `plan_entitlements`, `saas_subscriptions`, `saas_payments`, `usage_records`, `platform_announcements`).
+- Payment Gateway Abstraction (`paymentGateway.ts`) using `ManualUpiGatewayAdapter` with zero-cost manual verification.
+- Super Admin pages (`SuperAdminOverviewPage`, `SuperAdminClubsPage`, `SuperAdminBillingPage`, `SuperAdminPlatformPage`) displaying real database MRR/ARR, plan distribution, club onboarding/suspension, quota usage, and manual UPI verification without exposing private customer health records or club margins.
+- Club Admin Dashboard SaaS subscription & quota monitoring card.
+- Added P4 unit/integration test suite (`tests/unit/p4SaasMonetisation.test.ts`).
+
 ## [0.5.0] — Stage 4: P3 Growth & Community (2026-12-11)
 ### Added
-- PostgreSQL migration `0004_p3_growth_community.sql` (`offers`, `offer_redemptions`, `challenges`, `challenge_participants`, `result_stories`, `leads`, `referrals`, `notifications`).
-- Public marketing pages (`PublicHomePage`, `AboutPage`, `ServicesPage`, `BookTrialPage`) connected to Lead CRM & referral code attribution.
-- Amazon-style `PromotionalCarousel` on Customer/Coach Dashboard with auto-rotation, pause on interaction, swipe/keyboard navigation, reduced-motion support, and automatic filtering of expired campaigns.
-- Consent-verified Result Stories with Club Admin moderation and instant consent withdrawal, plus In-App Notification bell popover.
-- Added P3 unit/integration test suite (`tests/unit/p3GrowthAndCommunity.test.tsx`).
+- Public site, trial booking CRM, referral attribution, Amazon-style dashboard carousel, offers, challenges, consent-gated result stories & in-app notifications.
 
 ## [0.4.0] — Stage 3: P2 AI Wellness Intelligence (2026-12-11)
 ### Added
