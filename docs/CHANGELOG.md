@@ -1,5 +1,11 @@
 # SVH 360 — Changelog
 
+## [1.4.0] — Cross-Device Zero-Rate-Limit Food Plate Scanner (2026-12-11)
+### Added
+- Built `foodVisionScanner.ts` (`scanFoodPlateOnDevice`) using lazy-loaded browser-side TensorFlow.js MobileNet (zero API keys, zero third-party rate limits, works on mobile camera, tablet, laptop, and desktop) + optional local Ollama Vision fallback.
+- Expanded `INDIAN_FOOD_ITEMS` in `wellnessTools.ts` to 19 Indian meal items with approximate Energy (kcal), Protein (g), Carbohydrates (g), Fat (g), and Dietary Fibre (g) ranges, food-group coverage counts, and portion multipliers (`0.5×`–`2×`).
+- Upgraded the Food Plate Analyser tab in `AiWellnessPage.tsx` with camera/photo capture (`capture="environment"`), WebP compression preview, editable confirmation checklist, sample plate scan button, and full macro range tiles.
+
 ## [1.3.0] — Complete P0–P4 UI Workflows & QR/Calendar/Revision Suite (2026-12-11)
 ### Added
 - **P0**: Client-side WebP compression (`imageCompression.ts`), Club Admin DPDP Data Request resolution queue (`CompliancePages.tsx`), and dedicated profile menu views (`AccountSubPages.tsx`: `/account/challenges`, `/account/offers`, `/account/payments`, `/account/settings`).
