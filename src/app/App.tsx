@@ -7,7 +7,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 import { LoginPage, RegisterPage } from '@/features/auth/AuthPages';
 import { PrivacyConsentPage, ProfilePage, SupportPage } from '@/features/compliance/CompliancePages';
-import { PublicLandingShell, SuperAdminShell } from '@/features/p0-shells/RoleHomePages';
+import { SuperAdminShell } from '@/features/p0-shells/RoleHomePages';
 import { CustomerDashboard } from '@/features/dashboard/CustomerDashboard';
 import { ClubAdminDashboard } from '@/features/dashboard/ClubAdminDashboard';
 import { ProductsPage } from '@/features/products/ProductsPage';
@@ -15,6 +15,9 @@ import { CoachNetworkPage } from '@/features/coaches/CoachNetworkPage';
 import { ClubManagementPage } from '@/features/management/ClubManagementPage';
 import { ClubBusinessPage } from '@/features/business/ClubBusinessPage';
 import { AiWellnessPage } from '@/features/ai-wellness/AiWellnessPage';
+import { AboutPage, BookTrialPage, PublicHomePage, ServicesPage } from '@/features/public/PublicPages';
+import { ResultStoriesPage } from '@/features/result-stories/ResultStoriesPage';
+import { AdminCommunityPage } from '@/features/community/AdminCommunityPage';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 
 const queryClient = new QueryClient({
@@ -47,11 +50,11 @@ export function App() {
               <Routes>
                 {/* Public Routes */}
                 <Route element={<AppShell mode="public" />}>
-                  <Route path="/" element={<PublicLandingShell />} />
-                  <Route path="/about" element={<StagePlaceholder title="About SVH Nutrition Centre" phase="Stage 4 (P3)" />} />
-                  <Route path="/services" element={<StagePlaceholder title="Our Nutrition Services" phase="Stage 4 (P3)" />} />
-                  <Route path="/stories" element={<StagePlaceholder title="Published Result Stories" phase="Stage 4 (P3)" />} />
-                  <Route path="/book-trial" element={<StagePlaceholder title="Book a 4-Day Trial" phase="Stage 4 (P3)" />} />
+                  <Route path="/" element={<PublicHomePage />} />
+                  <Route path="/about" element={<AboutPage />} />
+                  <Route path="/services" element={<ServicesPage />} />
+                  <Route path="/stories" element={<ResultStoriesPage />} />
+                  <Route path="/book-trial" element={<BookTrialPage />} />
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/register" element={<RegisterPage />} />
                 </Route>
@@ -71,7 +74,7 @@ export function App() {
                     <Route path="/app/dashboard" element={<CustomerDashboard />} />
                     <Route path="/app/ai-wellness" element={<AiWellnessPage />} />
                     <Route path="/app/products" element={<ProductsPage />} />
-                    <Route path="/app/stories" element={<StagePlaceholder title="Result Stories" phase="Stage 4 (P3)" />} />
+                    <Route path="/app/stories" element={<ResultStoriesPage />} />
                   </Route>
                 </Route>
 
@@ -88,7 +91,7 @@ export function App() {
                     <Route path="/admin/dashboard" element={<ClubAdminDashboard />} />
                     <Route path="/admin/management" element={<ClubManagementPage />} />
                     <Route path="/admin/business" element={<ClubBusinessPage />} />
-                    <Route path="/admin/community" element={<StagePlaceholder title="Offers, Challenges, Leads & Stories" phase="Stage 4 (P3)" />} />
+                    <Route path="/admin/community" element={<AdminCommunityPage />} />
                   </Route>
                 </Route>
 

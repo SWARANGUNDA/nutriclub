@@ -1,12 +1,16 @@
 # SVH 360 — Changelog
 
+## [0.5.0] — Stage 4: P3 Growth & Community (2026-12-11)
+### Added
+- PostgreSQL migration `0004_p3_growth_community.sql` (`offers`, `offer_redemptions`, `challenges`, `challenge_participants`, `result_stories`, `leads`, `referrals`, `notifications`).
+- Public marketing pages (`PublicHomePage`, `AboutPage`, `ServicesPage`, `BookTrialPage`) connected to Lead CRM & referral code attribution.
+- Amazon-style `PromotionalCarousel` on Customer/Coach Dashboard with auto-rotation, pause on interaction, swipe/keyboard navigation, reduced-motion support, and automatic filtering of expired campaigns.
+- Consent-verified Result Stories with Club Admin moderation and instant consent withdrawal, plus In-App Notification bell popover.
+- Added P3 unit/integration test suite (`tests/unit/p3GrowthAndCommunity.test.tsx`).
+
 ## [0.4.0] — Stage 3: P2 AI Wellness Intelligence (2026-12-11)
 ### Added
-- PostgreSQL migration `0003_p2_ai_wellness.sql` (`knowledge_sources`, `ai_assessments`, `ai_usage`).
-- Deterministic TypeScript Intelligence Engine (`deterministicEngine.ts`) computing BMI, deltas, unit normalisation (`lb`/`in`), consistency validation, and multilingual (`en`/`te`/`hi`) explanations.
-- Browser OCR (`ocrExtractor.ts` via `tesseract.js`) for BIA slips and nutrition labels with a mandatory human confirmation gate (`assertOcrDraftConfirmed`).
-- AI Safety Guardrails (`safetyGuardrails.ts`), AI Provider Abstraction (`aiProvider.ts`: Rule-based + optional local Ollama + Safe fallback), Web Speech API (`voiceOutput.ts`), Indian Food Plate Analyser, Meal Planner, and `AiWellnessPage.tsx`.
-- Added P2 unit/safety test suite (`tests/unit/p2AiWellness.test.ts`).
+- Deterministic intelligence engine, Tesseract.js browser OCR + human confirmation gate, `en`/`te`/`hi` templates + Web Speech voice, Indian meal/plate tools & AI safety guardrails.
 
 ## [0.3.0] — Stage 2: P1 Core Nutrition Club Operations (2026-12-11)
 ### Added

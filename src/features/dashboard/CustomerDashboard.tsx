@@ -17,7 +17,6 @@ import {
   FileSpreadsheet,
   QrCode,
   Scale,
-  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
 import { p1Service } from '@/services/p1/p1Service';
@@ -28,6 +27,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
 import { useToast } from '@/components/shared/ToastProvider';
+import { PromotionalCarousel } from '@/features/offers/PromotionalCarousel';
 import type { BodyMeasurements, BodyReport } from '@/types/p1';
 
 const METRIC_OPTIONS: Array<{
@@ -188,20 +188,8 @@ export function CustomerDashboard({
         ) : null}
       </div>
 
-      {/* Promotional Carousel Slot (Offers & Challenges) */}
-      {carouselSlot ?? (
-        <Card className="border-dashed bg-brand-tint/30">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-sm">
-              <Sparkles className="h-4 w-4 text-brand-secondary" />
-              Club Offers & Challenges Carousel
-            </CardTitle>
-            <CardDescription>
-              Promotional club offers and wellness challenges appear in this carousel (Stage 4 / P3).
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      )}
+      {/* Promotional Carousel (Offers & Challenges) */}
+      {carouselSlot ?? <PromotionalCarousel />}
 
       {/* STRICT SECTION 1: PROGRESS TRACKING */}
       <section id="progress" aria-labelledby="progress-heading" className="space-y-4">

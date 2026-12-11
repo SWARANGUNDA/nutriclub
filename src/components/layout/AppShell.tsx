@@ -13,9 +13,11 @@ import {
   X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/providers/AuthProvider';
+import { p3Service } from '@/services/p3/p3Service';
 import { isDemoModeEnabled } from '@/lib/supabase';
-import { cn } from '@/lib/utils';
+import { cn, formatShortDate } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import type { AppLanguage, AppRole } from '@/types/domain';
@@ -63,7 +65,23 @@ export function AppShell({ mode }: { mode: 'public' | 'authenticated' }) {
   const { t, i18n } = useTranslation();
   const { session, signOut, switchContext, setLanguage } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [mobileOpen, setMobileOpen] = React.useState(false);
+
+  const notificationsQuery = useQuery({
+    queryKey: ['in-app-notifications', session?.user.id],
+    queryFn: () => p3Service.listNotifications(session!.user.id),
+    enabled: Boolean(session?.user.id && mode === 'authenticated'),
+  });
+
+  const markReadMutation = useMutation({
+    mutationFn: (id: string) => p3Service.markNotificationRead(session!.user.id, id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['in-app-notifications', session?.user.id] });
+    },
+  });
+
+  const unreadCount = (notificationsQuery.data ?? []).filter((n) => !n.isRead).length;
 
   const activeRole: AppRole = mode === 'public' || !session ? 'public' : session.activeRole;
   const navItems = ROLE_NAV_ITEMS[activeRole];
@@ -177,14 +195,51 @@ export function AppShell({ mode }: { mode: 'public' | 'authenticated' }) {
               </div>
             ) : (
               <>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Notifications"
-                  onClick={() => navigate('/account/support')}
-                >
-                  <Bell className="h-4 w-4 text-ink-muted" />
-                </Button>
+                <DropdownMenu.Root>
+                  <DropdownMenu.Trigger asChild>
+                    <Button variant="ghost" size="icon" aria-label="Notifications" className="relative">
+                      <Bell className="h-4 w-4 text-ink-muted" />
+                      {unreadCount > 0 ? (
+                        <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-brand-secondary px-1 text-[10px] font-semibold text-white">
+                          {unreadCount}
+                        </span>
+                      ) : null}
+                    </Button>
+                  </DropdownMenu.Trigger>
+                  <DropdownMenu.Portal>
+                    <DropdownMenu.Content
+                      align="end"
+                      sideOffset={6}
+                      className="z-50 w-80 rounded-lg border border-line bg-surface p-2 shadow-lg"
+                    >
+                      <div className="flex items-center justify-between border-b border-line px-2 py-1.5">
+                        <span className="text-xs font-semibold text-ink">In-App Notifications</span>
+                        <span className="text-[11px] text-ink-muted">{unreadCount} unread</span>
+                      </div>
+                      <div className="max-h-64 space-y-1 overflow-y-auto py-1.5">
+                        {(notificationsQuery.data ?? []).length === 0 ? (
+                          <p className="px-2 py-3 text-center text-xs text-ink-muted">No notifications</p>
+                        ) : (
+                          (notificationsQuery.data ?? []).map((n) => (
+                            <DropdownMenu.Item
+                              key={n.id}
+                              onSelect={() => markReadMutation.mutate(n.id)}
+                              className={`cursor-pointer rounded p-2 text-xs outline-none hover:bg-canvas ${
+                                n.isRead ? 'opacity-70' : 'bg-brand-tint/30'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between font-medium text-ink">
+                                <span>{n.title}</span>
+                                <span className="text-[10px] text-ink-subtle">{formatShortDate(n.createdAt)}</span>
+                              </div>
+                              <p className="mt-0.5 text-[11px] text-ink-muted">{n.body}</p>
+                            </DropdownMenu.Item>
+                          ))
+                        )}
+                      </div>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Portal>
+                </DropdownMenu.Root>
 
                 <DropdownMenu.Root>
                   <DropdownMenu.Trigger asChild>
