@@ -1,15 +1,18 @@
 # SVH 360 — Changelog
 
+## [0.3.0] — Stage 2: P1 Core Nutrition Club Operations (2026-12-11)
+### Added
+- PostgreSQL migration `0002_p1_core_club_operations.sql` covering customers, coaches, configurable membership plans, atomic `record_attendance_and_deduct_serving` RPC, body reports + immutable `report_revisions`, verified products, batch inventory, and integer-paise financial & commission ledgers.
+- Strict 3-section Customer Dashboard with Recharts progress visualization, goal-aware metric interpretation, QR check-in with duplicate prevention, side-by-side report comparison, and JSON export.
+- Coach Network workspace with `coach_health_access` consent enforcement and personal earnings ledger.
+- Verified Product Catalogue with online checkout gated off pending distributor permissions.
+- Club Admin Management & Confidential Business Ledger portals with integer-paise calculations, manual UPI verification, downloadable receipts, and refund-triggered commission reversals.
+- Added P1 unit/integration test suite (`tests/unit/p1CoreOperations.test.ts`).
+
 ## [0.2.0] — Stage 1: P0 Foundation, Security & Compliance (2026-12-11)
 ### Added
-- React 18 + Vite 6 + TypeScript (strict) + Tailwind CSS + Radix/shadcn UI primitives + TanStack Query + React Hook Form + Zod + i18next (`en`, `te`, `hi`) + PWA (`NetworkOnly` rules for all Supabase/health paths).
-- Supabase SQL migration `0001_p0_foundation_multi_tenancy_compliance.sql`, synthetic multi-club `seed.sql`, and RLS verification SQL test `01_rls_tenant_isolation.sql`.
-- Authentication flows (Login, Customer Registration, Password Recovery, Admin TOTP MFA gate, multi-role/multi-club context switcher).
-- Compliance suite: Profile & Language manager, Granular Digital Consent manager with withdrawal history, Draft Legal Notices (`Privacy`, `Terms`, `AI Disclaimer`), Self-Service JSON Data Export, Account Deletion Request, Support/Grievance Tickets, Retention Policy & Sanitised Audit Log console.
-- Encrypted PostgreSQL backup and restore PowerShell scripts in `scripts/`.
-- Unit & UI boundary tests (`tests/unit/p0SecurityAndCompliance.test.ts`, `tests/unit/p0NavigationAndDashboard.test.tsx`).
+- React 18 + Vite 6 + TypeScript (strict) + Tailwind + i18next (`en`, `te`, `hi`) + PWA + P0 Supabase RLS migration + Auth/MFA/Compliance suite.
 
 ## [0.1.0] — Stage 0: Planning & Documentation (2026-12-11)
 ### Added
-- Initialized Git repository on `main` linked to `https://github.com/SWARANGUNDA/nutriclub.git`.
-- Created `AGENTS.md`, `.gitignore`, `.env.example`, `README.md`, and all 16 architecture/governance documents in `docs/`.
+- Repository setup, `AGENTS.md`, and 16 documentation files in `docs/`.
