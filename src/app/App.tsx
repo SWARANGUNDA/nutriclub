@@ -5,6 +5,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { ThemeProvider } from '@/providers/ThemeProvider';
 import { ToastProvider } from '@/components/shared/ToastProvider';
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
+import { isDemoModeEnabled, isSupabaseConfigured } from '@/lib/supabase';
 import { AppShell } from '@/components/layout/AppShell';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 import { Skeleton } from '@/components/ui/States';
@@ -131,15 +133,32 @@ function RouteFallback() {
 }
 
 export function App() {
+  const backendMisconfigured = !isSupabaseConfigured() && !isDemoModeEnabled();
+
   return (
     <MotionConfig reducedMotion="user">
       <ThemeProvider>
         <QueryClientProvider client={queryClient}>
           <ToastProvider>
-            <AuthProvider>
-              <BrowserRouter>
-                <React.Suspense fallback={<RouteFallback />}>
-                  <Routes>
+            <ErrorBoundary>
+              {backendMisconfigured ? (
+                <div className="flex min-h-screen items-center justify-center bg-canvas p-6">
+                  <div className="w-full max-w-lg rounded-2xl border border-[#F5C2C7] bg-surface p-6 text-center shadow-card">
+                    <h1 className="text-xl font-semibold text-ink">Production Backend Not Configured</h1>
+                    <p className="mt-2 text-sm text-ink-muted">
+                      SVH 360 is running in production mode without valid Supabase credentials. Synthetic demo
+                      fallback is strictly disabled to protect data integrity.
+                    </p>
+                    <p className="mt-3 rounded-lg bg-canvas px-3 py-2 font-mono text-xs text-ink">
+                      Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your deployment environment.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <AuthProvider>
+                  <BrowserRouter>
+                    <React.Suspense fallback={<RouteFallback />}>
+                      <Routes>
                   {/* Public Routes */}
                   <Route element={<AppShell mode="public" />}>
                     <Route path="/" element={<PublicHomePage />} />
@@ -214,11 +233,13 @@ export function App() {
                     </Route>
                   </Route>
 
-                  <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
-                </React.Suspense>
-              </BrowserRouter>
-            </AuthProvider>
+                      <Route path="*" element={<Navigate to="/" replace />} />
+                      </Routes>
+                    </React.Suspense>
+                  </BrowserRouter>
+                </AuthProvider>
+              )}
+            </ErrorBoundary>
           </ToastProvider>
         </QueryClientProvider>
       </ThemeProvider>

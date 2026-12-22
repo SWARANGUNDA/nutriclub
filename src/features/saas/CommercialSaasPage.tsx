@@ -37,7 +37,7 @@ export function CommercialSaasPage() {
   const themeQuery = useQuery({ queryKey: ['p12-theme', clubId], queryFn: () => p12Service.getTheme(clubId) });
   const branchesQuery = useQuery({ queryKey: ['p12-branches', clubId], queryFn: () => p12Service.listBranches(clubId) });
   const invoicesQuery = useQuery({ queryKey: ['p12-invoices', clubId], queryFn: () => p12Service.listInvoices(clubId) });
-  const flagsQuery = useQuery({ queryKey: ['p12-flags'], queryFn: () => p12Service.listFeatureFlags() });
+  const flagsQuery = useQuery({ queryKey: ['p12-flags', clubId], queryFn: () => p12Service.listFeatureFlags(clubId) });
   const templatesQuery = useQuery({ queryKey: ['p12-rpt-templates', clubId], queryFn: () => p12Service.listReportTemplates(clubId) });
 
   React.useEffect(() => {
@@ -76,8 +76,8 @@ export function CommercialSaasPage() {
   });
 
   const flagMutation = useMutation({
-    mutationFn: (key: string) => p12Service.toggleFeatureFlag(key),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['p12-flags'] }),
+    mutationFn: ({ key, next }: { key: string; next: boolean }) => p12Service.toggleFeatureFlag(key, clubId, next),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['p12-flags', clubId] }),
   });
 
   const totalMembers = (branchesQuery.data ?? []).reduce((s, b) => s + b.activeMembersCount, 0);
@@ -229,7 +229,7 @@ export function CommercialSaasPage() {
                   <p className="font-mono font-semibold text-ink">{f.flagKey}</p>
                   <p className="text-ink-muted">{f.description}</p>
                 </div>
-                <Button size="sm" variant={f.enabled ? 'primary' : 'outline'} onClick={() => flagMutation.mutate(f.flagKey)}>
+                <Button size="sm" variant={f.enabled ? 'primary' : 'outline'} onClick={() => flagMutation.mutate({ key: f.flagKey, next: !f.enabled })}>
                   {f.enabled ? 'Enabled' : 'Disabled'}
                 </Button>
               </div>

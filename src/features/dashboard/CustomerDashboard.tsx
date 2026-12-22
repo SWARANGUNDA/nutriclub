@@ -327,7 +327,7 @@ export function CustomerDashboard({
         <section
           id="progress"
           aria-labelledby="progress-heading"
-          className="rounded-2xl border border-[#DCE7E0] bg-white p-5 shadow-card lg:col-span-8"
+          className="min-w-0 overflow-x-clip rounded-2xl border border-[#DCE7E0] bg-white p-4 shadow-card sm:p-5 lg:col-span-8"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
             <div className="flex items-center gap-2">
@@ -500,7 +500,7 @@ export function CustomerDashboard({
         </section>
 
         {/* RIGHT STACK: SECTION 2 (ATTENDANCE) + SECTION 3 (BODY ANALYSIS REPORTS) */}
-        <div className="space-y-6 lg:col-span-4">
+        <div className="min-w-0 space-y-6 lg:col-span-4">
           {/* SECTION 2: ATTENDANCE & SERVING BALANCE */}
           <section
             id="attendance"

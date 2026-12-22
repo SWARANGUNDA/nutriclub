@@ -1,3 +1,4 @@
+import { assertDemoAllowed, getSupabaseClient } from '@/lib/supabase';
 import { CLUB_A_ID } from '@/services/p0/syntheticStore';
 
 export interface IndianFoodItem {
@@ -72,7 +73,7 @@ export const INTEGRATION_ADAPTERS: IntegrationAdapterStatus[] = [
     adapterKey: 'tally_export',
     label: 'Accounting / Tally CSV Export Adapter',
     status: 'local_ready',
-    notes: 'Generates Tally-compatible CSV ledger rows using integer paise converted safely to INR strings.',
+    notes: 'Exports actual club sales ledger rows using integer paise converted safely to INR strings.',
   },
   {
     adapterKey: 'webhook_api',
@@ -156,16 +157,57 @@ export const p13Service = {
     );
   },
   async listFamilyGroups(clubId: string): Promise<FamilyGroup[]> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase.from('family_groups').select('*, family_group_members(user_id, relation)').eq('club_id', clubId);
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((g) => ({
+        id: g.id,
+        clubId: g.club_id,
+        groupName: g.group_name,
+        members: ((g.family_group_members as Array<{ user_id: string; relation: string }>) ?? []).map((m) => ({
+          userId: m.user_id,
+          displayName: m.user_id,
+          relation: m.relation,
+        })),
+      }));
+    }
+    assertDemoAllowed('p13.listFamilyGroups');
     return p13Store.familyGroups.filter((g) => g.clubId === clubId).map((g) => ({ ...g, members: [...g.members] }));
   },
   async addFamilyMember(clubId: string, groupId: string, displayName: string, relation: string): Promise<FamilyGroup> {
+    if (!displayName.trim()) throw new Error('Member name required.');
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      throw new Error('In live mode, link an existing registered user ID to family_group_members.');
+    }
+    assertDemoAllowed('p13.addFamilyMember');
     const g = p13Store.familyGroups.find((x) => x.clubId === clubId && x.id === groupId);
     if (!g) throw new Error('Family group not found.');
-    if (!displayName.trim()) throw new Error('Member name required.');
     g.members.push({ userId: `u-fam-${crypto.randomUUID().slice(0, 6)}`, displayName: displayName.trim(), relation: relation.trim() || 'Family' });
     return { ...g, members: [...g.members] };
   },
   async listMessages(clubId: string, userId: string): Promise<DirectMessage[]> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('direct_messages')
+        .select('*')
+        .eq('club_id', clubId)
+        .or(`sender_user_id.eq.${userId},recipient_user_id.eq.${userId}`)
+        .order('created_at', { ascending: true });
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((m) => ({
+        id: m.id,
+        clubId: m.club_id,
+        senderUserId: m.sender_user_id,
+        senderName: m.sender_user_id === userId ? 'You' : 'Coach / Member',
+        recipientUserId: m.recipient_user_id,
+        bodyText: m.body_text,
+        createdAt: m.created_at,
+      }));
+    }
+    assertDemoAllowed('p13.listMessages');
     return p13Store.directMessages
       .filter((m) => m.clubId === clubId && (m.senderUserId === userId || m.recipientUserId === userId))
       .map((m) => ({ ...m }));
@@ -178,6 +220,17 @@ export const p13Service = {
     bodyText: string,
   ): Promise<DirectMessage> {
     if (!bodyText.trim()) throw new Error('Message cannot be empty.');
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('direct_messages')
+        .insert({ club_id: clubId, sender_user_id: senderUserId, recipient_user_id: recipientUserId, body_text: bodyText.trim().slice(0, 800) })
+        .select('*')
+        .single();
+      if (error) throw new Error(error.message);
+      return { id: data.id, clubId: data.club_id, senderUserId: data.sender_user_id, senderName, recipientUserId: data.recipient_user_id, bodyText: data.body_text, createdAt: data.created_at };
+    }
+    assertDemoAllowed('p13.sendMessage');
     const msg: DirectMessage = {
       id: `dm-${crypto.randomUUID().slice(0, 8)}`,
       clubId,

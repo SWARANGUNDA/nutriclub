@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { setSafeUiPreference } from '@/lib/storage';
+import { getSupabaseClient } from '@/lib/supabase';
 import { p0Service } from '@/services/p0/p0Service';
 import type { AppLanguage, AppRole, SessionState, UserProfile } from '@/types/domain';
 import type { ProfileUpdateInput, RegisterCustomerInput } from '@/schemas/p0';
@@ -51,6 +52,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       mounted = false;
     };
   }, [syncLanguage]);
+
+  // Listen to live Supabase Auth session changes (expiration, remote sign-out, token refresh)
+  React.useEffect(() => {
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    const { data: subscription } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        setSession(null);
+      } else if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+        void p0Service.restoreSession().then((refreshed) => {
+          if (refreshed) setSession(refreshed);
+        });
+      }
+    });
+    return () => {
+      subscription.subscription.unsubscribe();
+    };
+  }, []);
 
   const signIn = React.useCallback(
     async (email: string, password: string) => {

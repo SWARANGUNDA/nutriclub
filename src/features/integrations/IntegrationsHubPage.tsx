@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
 import { getBluetoothScaleAvailability, requestBluetoothScaleDeviceName } from '@/services/p13/bluetoothScaleAdapter';
+import { p1Service } from '@/services/p1/p1Service';
 import { buildTallyLedgerCsv, INTEGRATION_ADAPTERS, p13Service } from '@/services/p13/p13Service';
 import { parseVoiceCommand } from '@/features/intelligence/svhIntelligenceEngine';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -82,18 +83,32 @@ export function IntegrationsHubPage() {
     toast({ title: res.status === 'connected' ? 'BLE Scale Connected' : 'BLE Adapter Status', description: res.message, variant: 'info' });
   };
 
-  const handleTallyExport = () => {
-    const csv = buildTallyLedgerCsv([
-      { date: new Date().toISOString().slice(0, 10), voucherType: 'Receipt', ledgerName: 'Monthly Membership Demo', amountPaise: 650000, reference: 'SVH-SYN-001' },
-      { date: new Date().toISOString().slice(0, 10), voucherType: 'Receipt', ledgerName: '4-Day Trial Demo', amountPaise: 100000, reference: 'SVH-SYN-002' },
-    ]);
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'svh360-tally-ledger-demo.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleTallyExport = async () => {
+    try {
+      if (session?.activeRole !== 'club_admin') {
+        toast({ title: 'Admin access required', description: 'Only Club Admins can export financial ledger CSVs.', variant: 'error' });
+        return;
+      }
+      const sales = await p1Service.listSales(clubId, session.user.id, 'club_admin');
+      const entries = sales.map((s) => ({
+        date: s.createdAt.slice(0, 10),
+        voucherType: s.status === 'refunded' ? 'Credit Note' : 'Receipt',
+        ledgerName: s.itemLabel || 'Club Sale',
+        amountPaise: s.totalPaise,
+        reference: s.upiReference || s.receiptNumber || s.id,
+      }));
+      const csv = buildTallyLedgerCsv(entries);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `svh360-tally-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast({ title: 'Tally CSV exported', description: `Exported ${entries.length} real club sale record(s).`, variant: 'success' });
+    } catch (err) {
+      toast({ title: 'Export failed', description: err instanceof Error ? err.message : 'Unable to export sales.', variant: 'error' });
+    }
   };
 
   return (
@@ -213,9 +228,9 @@ export function IntegrationsHubPage() {
               <p className="font-semibold text-ink">Intent: {voicePreview.intent}</p>
               <p className="text-ink-muted">{voicePreview.summary}</p>
             </div>
-            <Button size="sm" variant="outline" onClick={handleTallyExport}>
+            <Button size="sm" variant="outline" onClick={() => void handleTallyExport()}>
               <Download className="h-4 w-4" />
-              Export Tally CSV (Demo)
+              Export Tally CSV
             </Button>
           </CardContent>
         </Card>

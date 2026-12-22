@@ -1,3 +1,4 @@
+import { assertDemoAllowed, getSupabaseClient } from '@/lib/supabase';
 import { CLUB_A_ID } from '@/services/p0/syntheticStore';
 import type { AppLanguage } from '@/types/domain';
 
@@ -106,6 +107,23 @@ export function computeInvoiceTotals(subtotalPaise: number, gstRateBps: number):
 
 export const p12Service = {
   async getTheme(clubId: string): Promise<ClubThemeConfig> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase.from('club_themes').select('*').eq('club_id', clubId).maybeSingle();
+      if (error) throw new Error(error.message);
+      if (data) {
+        return {
+          clubId: data.club_id,
+          brandDisplayName: data.brand_display_name,
+          primaryHex: data.primary_hex,
+          secondaryHex: data.secondary_hex,
+          customUpiId: data.custom_upi_id ?? '',
+          reportFooterNote: data.report_footer_note,
+        };
+      }
+      return { clubId, brandDisplayName: 'SVH Nutrition Centre', primaryHex: '#153F32', secondaryHex: '#29966C', customUpiId: '', reportFooterNote: 'Wellness tracking only.' };
+    }
+    assertDemoAllowed('p12.getTheme');
     const t = p12Store.themes.find((x) => x.clubId === clubId);
     return t ? { ...t } : { clubId, brandDisplayName: 'SVH Nutrition Centre', primaryHex: '#153F32', secondaryHex: '#29966C', customUpiId: '', reportFooterNote: 'Wellness tracking only.' };
   },
@@ -113,16 +131,54 @@ export const p12Service = {
     if (!/^#[0-9A-Fa-f]{6}$/.test(config.primaryHex) || !/^#[0-9A-Fa-f]{6}$/.test(config.secondaryHex)) {
       throw new Error('Brand colours must be valid 6-digit hex values.');
     }
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { error } = await supabase.from('club_themes').upsert({
+        club_id: config.clubId,
+        brand_display_name: config.brandDisplayName.trim(),
+        primary_hex: config.primaryHex,
+        secondary_hex: config.secondaryHex,
+        custom_upi_id: config.customUpiId.trim() || null,
+        report_footer_note: config.reportFooterNote,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'club_id' });
+      if (error) throw new Error(error.message);
+      return { ...config };
+    }
+    assertDemoAllowed('p12.saveTheme');
     const idx = p12Store.themes.findIndex((x) => x.clubId === config.clubId);
     if (idx >= 0) p12Store.themes[idx] = { ...config };
     else p12Store.themes.push({ ...config });
     return { ...config };
   },
   async listBranches(clubId: string): Promise<ClubBranch[]> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase.from('club_branches').select('*').eq('club_id', clubId).order('is_primary', { ascending: false });
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((b) => ({
+        id: b.id,
+        clubId: b.club_id,
+        branchName: b.branch_name,
+        city: b.city,
+        address: b.address,
+        activeMembersCount: Number(b.active_members_count),
+        inventoryUnitsCount: Number(b.inventory_units_count),
+        isPrimary: Boolean(b.is_primary),
+      }));
+    }
+    assertDemoAllowed('p12.listBranches');
     return p12Store.branches.filter((b) => b.clubId === clubId).map((b) => ({ ...b }));
   },
   async addBranch(clubId: string, input: { branchName: string; city: string; address: string }): Promise<ClubBranch> {
     if (!input.branchName.trim() || !input.city.trim()) throw new Error('Branch name and city are required.');
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase.from('club_branches').insert({ club_id: clubId, branch_name: input.branchName.trim(), city: input.city.trim(), address: input.address.trim() }).select('*').single();
+      if (error) throw new Error(error.message);
+      return { id: data.id, clubId: data.club_id, branchName: data.branch_name, city: data.city, address: data.address, activeMembersCount: Number(data.active_members_count), inventoryUnitsCount: Number(data.inventory_units_count), isPrimary: Boolean(data.is_primary) };
+    }
+    assertDemoAllowed('p12.addBranch');
     const br: ClubBranch = {
       id: `br-${crypto.randomUUID().slice(0, 8)}`,
       clubId,
@@ -137,18 +193,77 @@ export const p12Service = {
     return { ...br };
   },
   async listInvoices(clubId: string): Promise<SaasInvoice[]> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase.from('saas_invoices').select('*').eq('club_id', clubId).order('issued_on', { ascending: false });
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((i) => ({
+        id: i.id,
+        clubId: i.club_id,
+        invoiceNumber: i.invoice_number,
+        planName: i.plan_name,
+        subtotalPaise: Number(i.subtotal_paise),
+        gstRateBps: Number(i.gst_rate_bps),
+        gstPaise: Number(i.gst_paise),
+        totalPaise: Number(i.total_paise),
+        status: i.status,
+        issuedOn: i.issued_on,
+        dueOn: i.due_on,
+      }));
+    }
+    assertDemoAllowed('p12.listInvoices');
     return p12Store.invoices.filter((i) => i.clubId === clubId).map((i) => ({ ...i }));
   },
-  async listFeatureFlags(): Promise<FeatureFlagEntry[]> {
+  async listFeatureFlags(clubId?: string): Promise<FeatureFlagEntry[]> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data: flags, error } = await supabase.from('feature_flags').select('*').order('flag_key');
+      if (error) throw new Error(error.message);
+      const { data: overrides } = clubId
+        ? await supabase.from('club_feature_flags').select('*').eq('club_id', clubId)
+        : { data: [] as Array<{ flag_key: string; enabled: boolean }> };
+      return (flags ?? []).map((f) => {
+        const ov = (overrides ?? []).find((o) => o.flag_key === f.flag_key);
+        return { flagKey: f.flag_key, description: f.description, enabled: ov ? Boolean(ov.enabled) : Boolean(f.default_enabled) };
+      });
+    }
+    assertDemoAllowed('p12.listFeatureFlags');
     return p12Store.flags.map((f) => ({ ...f }));
   },
-  async toggleFeatureFlag(flagKey: string): Promise<FeatureFlagEntry> {
+  async toggleFeatureFlag(flagKey: string, clubId?: string, nextEnabled?: boolean): Promise<FeatureFlagEntry> {
+    const supabase = getSupabaseClient();
+    if (supabase && clubId) {
+      const { error } = await supabase.from('club_feature_flags').upsert({
+        club_id: clubId,
+        flag_key: flagKey,
+        enabled: Boolean(nextEnabled),
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'club_id,flag_key' });
+      if (error) throw new Error(error.message);
+      return { flagKey, description: '', enabled: Boolean(nextEnabled) };
+    }
+    assertDemoAllowed('p12.toggleFeatureFlag');
     const f = p12Store.flags.find((x) => x.flagKey === flagKey);
     if (!f) throw new Error('Feature flag not found.');
     f.enabled = !f.enabled;
     return { ...f };
   },
   async listReportTemplates(clubId: string): Promise<CustomReportTemplate[]> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase.from('custom_report_templates').select('*').eq('club_id', clubId);
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((r) => ({
+        id: r.id,
+        clubId: r.club_id,
+        templateName: r.template_name,
+        includeBmi: Boolean(r.include_bmi),
+        includeVisceralFat: Boolean(r.include_visceral_fat),
+        includeBodyAge: Boolean(r.include_body_age),
+        defaultLanguage: r.default_language as AppLanguage,
+      }));
+    }
+    assertDemoAllowed('p12.listReportTemplates');
     return p12Store.reportTemplates.filter((r) => r.clubId === clubId).map((r) => ({ ...r }));
   },
   parseBulkImportPreview(csvText: string): { validCount: number; errors: string[]; preview: string[][] } {

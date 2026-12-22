@@ -129,6 +129,11 @@ export function ClubAdminDashboard() {
       </div>
 
       {/* 16 Interactive Action Centre Cards */}
+      {actionQuery.isError ? (
+        <div role="alert" className="rounded-xl border border-[#F5C2C7] bg-[#FFF5F5] px-4 py-3 text-sm text-semantic-error">
+          Unable to load live Action Centre metrics: {actionQuery.error instanceof Error ? actionQuery.error.message : 'Check network connection.'}
+        </div>
+      ) : null}
       <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         {actionCards.map((card) => {
           const Icon = card.icon;

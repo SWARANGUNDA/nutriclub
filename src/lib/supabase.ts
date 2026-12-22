@@ -12,9 +12,41 @@ export function isSupabaseConfigured(): boolean {
   );
 }
 
+/** True when explicitly configured for production or built for production without opting into demo mode. */
+export function isProductionMode(): boolean {
+  const appEnv = import.meta.env.VITE_APP_ENV as string | undefined;
+  return appEnv === 'production' || (Boolean(import.meta.env.PROD) && import.meta.env.VITE_ENABLE_DEMO_MODE !== 'true');
+}
+
+/**
+ * Strict demo mode gate:
+ * - ALWAYS false when Supabase is configured.
+ * - ALWAYS false in production mode (never silently falls back to synthetic data!).
+ * - In local dev/test without Supabase, enabled unless VITE_ENABLE_DEMO_MODE === 'false'.
+ */
 export function isDemoModeEnabled(): boolean {
+  if (isSupabaseConfigured()) return false;
+  if (isProductionMode()) return false;
   const flag = import.meta.env.VITE_ENABLE_DEMO_MODE as string | undefined;
-  return flag !== 'false' && !isSupabaseConfigured();
+  return flag !== 'false';
+}
+
+export class BackendNotConfiguredError extends Error {
+  constructor(context?: string) {
+    super(
+      context
+        ? `Backend database is not configured for "${context}". Demo fallback is disabled in production mode.`
+        : 'Backend database is not configured. Demo fallback is disabled in production mode.',
+    );
+    this.name = 'BackendNotConfiguredError';
+  }
+}
+
+/** Call before touching any synthetic in-memory store to guarantee zero silent prod fallback. */
+export function assertDemoAllowed(context?: string): void {
+  if (!isDemoModeEnabled()) {
+    throw new BackendNotConfiguredError(context);
+  }
 }
 
 let cachedClient: SupabaseClient | null = null;

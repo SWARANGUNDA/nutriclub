@@ -134,8 +134,8 @@ export function AppShell({ mode }: { mode: 'public' | 'authenticated' }) {
       ) : null}
 
       <header className="sticky top-0 z-40 border-b border-[#DCE7E0] bg-white/95 shadow-[0_1px_8px_rgba(21,63,50,0.04)] backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-6">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-3 sm:px-6">
+          <div className="flex items-center gap-2 sm:gap-6">
             <Link
               to={
                 activeRole === 'public'
@@ -184,7 +184,7 @@ export function AppShell({ mode }: { mode: 'public' | 'authenticated' }) {
             </nav>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             {(activeRole === 'club_admin' || activeRole === 'super_admin') ? (
               <button
                 type="button"
@@ -227,11 +227,11 @@ export function AppShell({ mode }: { mode: 'public' | 'authenticated' }) {
                 <button
                   type="button"
                   aria-label={t('common.language')}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-xs font-semibold text-ink hover:bg-brand-tint/40"
+                  className="inline-flex h-9 items-center gap-1 rounded-full border border-line bg-white px-2 text-xs font-semibold text-ink hover:bg-brand-tint/40 sm:gap-1.5 sm:px-3"
                 >
                   <Globe className="h-3.5 w-3.5 text-ink-muted" />
                   <span className="uppercase">{i18n.language}</span>
-                  <ChevronDown className="h-3 w-3 text-ink-muted" />
+                  <ChevronDown className="hidden h-3 w-3 text-ink-muted sm:inline" />
                 </button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
@@ -321,7 +321,7 @@ export function AppShell({ mode }: { mode: 'public' | 'authenticated' }) {
                   <DropdownMenu.Trigger asChild>
                     <button
                       type="button"
-                      className="flex items-center gap-2.5 rounded-full border border-line bg-white py-1 pl-1.5 pr-3 text-left text-sm transition-colors hover:bg-brand-tint/30"
+                      className="flex items-center gap-1.5 rounded-full border border-line bg-white py-1 pl-1 pr-1.5 text-left text-sm transition-colors hover:bg-brand-tint/30 sm:gap-2.5 sm:pl-1.5 sm:pr-3"
                     >
                       <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#153F32] text-xs font-semibold text-white">
                         {session.user.fullName.charAt(0).toUpperCase()}
@@ -334,7 +334,7 @@ export function AppShell({ mode }: { mode: 'public' | 'authenticated' }) {
                           {session.activeRole.replace('_', ' ')}
                         </span>
                       </span>
-                      <ChevronDown className="h-3.5 w-3.5 text-ink-muted" />
+                      <ChevronDown className="hidden h-3.5 w-3.5 text-ink-muted sm:inline" />
                     </button>
                   </DropdownMenu.Trigger>
 

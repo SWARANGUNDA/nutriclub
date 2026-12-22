@@ -1,0 +1,11 @@
+# SVH 360 — P14.4 Real Business Workflow Validation
+
+All 5 real-world SVH Nutrition Centre operational scenarios were validated via automated unit/integration tests (`tests/unit/p14ProductionAndWorkflows.test.ts`, `p1CoreOperations.test.ts`, `p5SmartServe.test.ts`, `p6WellnessPassport.test.ts`, `p7InventoryFinancials.test.ts`) and PostgreSQL 15 RPC tests (`supabase/tests/02`–`05`).
+
+| Scenario | Workflow Tested | Result | Notes / Caveats |
+|---|---|---|---|
+| **1 — Trial Customer** | Register → assign ₹1,000 / 4-day trial (4 F1, 4 Afresh) → record Day 1 & Day 4 body reports → compare deltas (`-0.8 kg`, deterministic BMI) → daily attendance (`-1` serving) → convert to ₹6,500 monthly plan | **PASS** | Default pricing (`₹1,000` / `₹6,500`) verified configurable in `membership_plans`. |
+| **2 — Monthly Customer** | Register → assign ₹6,500 monthly (30 F1, 30 Afresh) → QR attendance deduction → duplicate tap blocked → void restores balance to 30 → renewal flow supported via `activateMembership` / wallet | **PASS** | Carry-forward policy remains configurable per plan (`allowCarryForward`). |
+| **3 — Body Analysis** | Weight, Body Fat %, Visceral Fat, Subcutaneous Fat %, BMI (deterministic), BMR, Metabolic Age, Skeletal Muscle %, historical comparison, mandatory-reason revision audit trail | **PASS** | Note: `bodyReportSchema` currently requires all 8 fields; basic scales omitting BMR/subcutaneous fat need an owner decision on optional fields (`P14_PENDING_DECISIONS.md`). |
+| **4 — Daily Club Ops** | SmartServe token creation (zero premature deduction) → `SERVED` exact-once balance deduction → FEFO earliest-expiry batch deduction (`05_p7_fefo_and_recipes.sql`) → cash register, daily expenses, Tally CSV export from real club sales | **PASS** | Duplicate FEFO replay returns `0` deductions. |
+| **5 — Exceptional Cases** | Repeated double-click with same `idempotencyKey` returns original token; double `SERVED` confirm rejected; refund exceeding paid amount rejected; insufficient servings rejected; frozen membership blocks orders; attendance void restores servings; network interruption displays `NetworkStatusBanner` | **PASS** | Unresolved policy rules (cancellation refund proration %, carry-forward expiry cap, late-arrival grace window) documented in `P14_PENDING_DECISIONS.md`. |

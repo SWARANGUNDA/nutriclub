@@ -1,4 +1,4 @@
-import { getSupabaseClient } from '@/lib/supabase';
+import { assertDemoAllowed, getSupabaseClient } from '@/lib/supabase';
 import { CLUB_A_ID } from '@/services/p0/syntheticStore';
 import type { AppLanguage, AppRole } from '@/types/domain';
 import type {
@@ -140,6 +140,7 @@ export const p10Service = {
         }));
       }
     }
+    assertDemoAllowed('p10.listTemplates');
     return p10Store.templates.filter((t) => t.clubId === clubId).map((t) => ({ ...t }));
   },
 
@@ -150,6 +151,28 @@ export const p10Service = {
   ): Promise<WhatsappTemplate> {
     assertAdmin(role);
     if (!input.title.trim() || !input.bodyText.trim()) throw new Error('Template title and body are required.');
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('whatsapp_templates')
+        .upsert(
+          {
+            club_id: clubId,
+            template_key: input.templateKey.trim(),
+            title: input.title.trim(),
+            language: input.language,
+            body_text: input.bodyText.trim(),
+            requires_approval: true,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'club_id,template_key,language' },
+        )
+        .select('*')
+        .single();
+      if (error) throw new Error(error.message);
+      return { id: data.id, clubId: data.club_id, templateKey: data.template_key, title: data.title, language: data.language as AppLanguage, bodyText: data.body_text, requiresApproval: Boolean(data.requires_approval) };
+    }
+    assertDemoAllowed('p10.saveTemplate');
     const existing = input.id ? p10Store.templates.find((t) => t.id === input.id && t.clubId === clubId) : undefined;
     if (existing) {
       Object.assign(existing, input);
@@ -170,6 +193,23 @@ export const p10Service = {
 
   async listDrafts(clubId: string, role: Exclude<AppRole, 'public'>): Promise<MarketingDraft[]> {
     assertAdmin(role);
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase.from('marketing_drafts').select('*').eq('club_id', clubId).order('created_at', { ascending: false });
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((d) => ({
+        id: d.id,
+        clubId: d.club_id,
+        channel: d.channel as MarketingChannel,
+        language: d.language as AppLanguage,
+        title: d.title,
+        contentText: d.content_text,
+        approvalStatus: d.approval_status,
+        approvedBy: d.approved_by ?? undefined,
+        createdAt: d.created_at,
+      }));
+    }
+    assertDemoAllowed('p10.listDrafts');
     return p10Store.drafts.filter((d) => d.clubId === clubId).map((d) => ({ ...d }));
   },
 
@@ -180,6 +220,26 @@ export const p10Service = {
   ): Promise<MarketingDraft> {
     assertAdmin(role);
     if (!input.title.trim() || !input.contentText.trim()) throw new Error('Draft title and content are required.');
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data: userRes } = await supabase.auth.getUser();
+      const { data, error } = await supabase
+        .from('marketing_drafts')
+        .insert({
+          club_id: clubId,
+          channel: input.channel,
+          language: input.language,
+          title: input.title.trim(),
+          content_text: input.contentText.trim(),
+          approval_status: 'draft',
+          created_by: userRes.user?.id,
+        })
+        .select('*')
+        .single();
+      if (error) throw new Error(error.message);
+      return { id: data.id, clubId: data.club_id, channel: data.channel as MarketingChannel, language: data.language as AppLanguage, title: data.title, contentText: data.content_text, approvalStatus: data.approval_status, createdAt: data.created_at };
+    }
+    assertDemoAllowed('p10.createDraft');
     const draft: MarketingDraft = {
       id: `md-${crypto.randomUUID().slice(0, 8)}`,
       clubId,
@@ -202,6 +262,24 @@ export const p10Service = {
     status: 'approved' | 'published' | 'archived',
   ): Promise<MarketingDraft> {
     assertAdmin(role);
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data: cur, error: cErr } = await supabase.from('marketing_drafts').select('*').eq('club_id', clubId).eq('id', draftId).single();
+      if (cErr || !cur) throw new Error(cErr?.message ?? 'Marketing draft not found.');
+      if (status === 'published' && cur.approval_status !== 'approved') {
+        throw new Error('Manual approval is required before publishing any marketing draft.');
+      }
+      const { data, error } = await supabase
+        .from('marketing_drafts')
+        .update({ approval_status: status, approved_by: status === 'approved' ? actorUserId : cur.approved_by })
+        .eq('club_id', clubId)
+        .eq('id', draftId)
+        .select('*')
+        .single();
+      if (error) throw new Error(error.message);
+      return { id: data.id, clubId: data.club_id, channel: data.channel as MarketingChannel, language: data.language as AppLanguage, title: data.title, contentText: data.content_text, approvalStatus: data.approval_status, approvedBy: data.approved_by ?? undefined, createdAt: data.created_at };
+    }
+    assertDemoAllowed('p10.setDraftStatus');
     const draft = p10Store.drafts.find((d) => d.id === draftId && d.clubId === clubId);
     if (!draft) throw new Error('Marketing draft not found.');
     if (status === 'published' && draft.approvalStatus !== 'approved') {
@@ -214,16 +292,50 @@ export const p10Service = {
 
   async listCampaignMetrics(clubId: string, role: Exclude<AppRole, 'public'>): Promise<CampaignMetric[]> {
     assertAdmin(role);
-    void clubId;
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      // Derive honest counts from live leads & referrals (zero fake hardcoded numbers!)
+      const { data: leads } = await supabase.from('leads').select('source, status').eq('club_id', clubId);
+      const { data: refs } = await supabase.from('referrals').select('id').eq('club_id', clubId);
+      const rows = leads ?? [];
+      const trials = rows.filter((l) => l.status === 'trial_booked' || l.status === 'converted').length;
+      const converted = rows.filter((l) => l.status === 'converted').length;
+      return [{ id: 'live-leads', campaignName: 'All Club Leads & Referrals', channel: 'Live CRM', leadsGenerated: rows.length, trialsBooked: trials, conversions: converted, referralCount: (refs ?? []).length }];
+    }
+    assertDemoAllowed('p10.listCampaignMetrics');
     return p10Store.campaigns.map((c) => ({ ...c }));
   },
 
   async getNotificationPrefs(clubId: string, userId: string): Promise<NotificationPreference> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase.from('notification_preferences').select('*').eq('club_id', clubId).eq('user_id', userId).maybeSingle();
+      if (error) throw new Error(error.message);
+      if (data) {
+        return { userId: data.user_id, clubId: data.club_id, browserPushEnabled: Boolean(data.browser_push_enabled), checkupReminders: Boolean(data.checkup_reminders), offerAlerts: Boolean(data.offer_alerts), challengeUpdates: Boolean(data.challenge_updates) };
+      }
+      return { userId, clubId, browserPushEnabled: false, checkupReminders: true, offerAlerts: false, challengeUpdates: true };
+    }
+    assertDemoAllowed('p10.getNotificationPrefs');
     const found = p10Store.notificationPrefs.find((p) => p.clubId === clubId && p.userId === userId);
     return found ? { ...found } : { userId, clubId, browserPushEnabled: false, checkupReminders: true, offerAlerts: false, challengeUpdates: true };
   },
 
   async saveNotificationPrefs(prefs: NotificationPreference): Promise<NotificationPreference> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { error } = await supabase.from('notification_preferences').upsert({
+        user_id: prefs.userId,
+        club_id: prefs.clubId,
+        browser_push_enabled: prefs.browserPushEnabled,
+        checkup_reminders: prefs.checkupReminders,
+        offer_alerts: prefs.offerAlerts,
+        challenge_updates: prefs.challengeUpdates,
+      }, { onConflict: 'user_id,club_id' });
+      if (error) throw new Error(error.message);
+      return { ...prefs };
+    }
+    assertDemoAllowed('p10.saveNotificationPrefs');
     const idx = p10Store.notificationPrefs.findIndex((p) => p.clubId === prefs.clubId && p.userId === prefs.userId);
     if (idx >= 0) p10Store.notificationPrefs[idx] = { ...prefs };
     else p10Store.notificationPrefs.push({ ...prefs });
