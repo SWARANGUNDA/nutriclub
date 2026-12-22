@@ -1,5 +1,10 @@
 # SVH 360 — Changelog
 
+## [1.6.1] — Local PostgreSQL 15 Verification & Expanded E2E Matrix (2026-12-22)
+### Added & Verified
+- Added `supabase/tests/02_behavioral_rls_and_rpcs.sql` and executed all migrations `0001`–`0007`, idempotent double-seeding (`supabase/seed.sql`), `01_rls_tenant_isolation.sql`, all 10 behavioral multi-tenant RLS/consent/composite-FK/storage/RPC checks, and a `pg_dump` → `psql` restore roundtrip on local Docker PostgreSQL 15 (`postgres:15-alpine`).
+- Expanded `playwright.config.ts` (`tablet` iPad Mini project) and `tests/e2e/svh360.spec.ts` (2 independent clubs, all 4 roles, MFA gates, client-side route guards, Food Plate Scanner, and accessibility landmark checks).
+
 ## [1.6.0] — Full Project Audit, SQL/Edge Hardening & Complete Supabase Wiring (2026-12-22)
 ### Added
 - SQL migration `0007_hardening_rls_composite_fks_and_rpcs.sql`: `has_active_consent` & `has_public_story_consent` helpers (fixing withdrawn-consent historical-row leak and anonymous public story RLS read), tenant-consistent composite FKs across 15 child relationships, strict owner/admin/consented-coach private `storage.objects` read/insert/delete policies, `correct_attendance_record`, `verify_club_upi_sale`, `get_club_ai_usage_month`, hardened refunds (partial refund + cap validation), sale/report validation, and `create_club_onboarding` trial subscription & usage initialization.

@@ -10,6 +10,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    { name: 'tablet', use: { ...devices['iPad Mini'] } },
     { name: 'mobile', use: { ...devices['Pixel 5'] } },
   ],
   webServer: {
