@@ -132,6 +132,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [session, syncLanguage],
   );
 
+  const setLanguage = React.useCallback(
+    (lang: AppLanguage) => {
+      syncLanguage(lang);
+      setSession((prev) =>
+        prev ? { ...prev, user: { ...prev.user, preferredLanguage: lang } } : prev,
+      );
+    },
+    [syncLanguage],
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -144,7 +154,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         switchContext,
         verifyMfa,
         updateProfile,
-        setLanguage: syncLanguage,
+        setLanguage,
       }}
     >
       {children}

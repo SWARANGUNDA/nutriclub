@@ -1,12 +1,16 @@
 // SVH 360 Edge Function: Mints 60-second signed URLs for private storage buckets
-// Verifies caller JWT, tenant membership, and coach health consent server-side.
+// Verifies caller JWT, tenant membership, object ownership, and coach health consent server-side.
+// Object path convention: {club_id}/{owner_user_id}/{filename}
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
+const allowedOrigin = Deno.env.get('ALLOWED_ORIGIN') ?? '*';
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': allowedOrigin,
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
@@ -37,22 +41,74 @@ Deno.serve(async (req: Request) => {
       clubId: string;
     };
 
-    if (!['body-reports', 'payment-proofs', 'story-media'].includes(bucket) || !objectPath.startsWith(`${clubId}/`)) {
-      return new Response(JSON.stringify({ error: 'Invalid bucket or tenant path' }), { status: 403, headers: corsHeaders });
+    if (!['body-reports', 'payment-proofs', 'story-media'].includes(bucket)) {
+      return new Response(JSON.stringify({ error: 'Invalid storage bucket' }), { status: 403, headers: corsHeaders });
+    }
+    if (!UUID_RE.test(clubId) || !objectPath || objectPath.includes('..') || !objectPath.startsWith(`${clubId}/`)) {
+      return new Response(JSON.stringify({ error: 'Invalid tenant object path' }), { status: 403, headers: corsHeaders });
     }
 
-    // Verify caller belongs to clubId via RLS-scoped query
-    const { data: membership } = await userClient
+    const segments = objectPath.split('/');
+    const ownerUserId = segments[1] ?? '';
+    if (!UUID_RE.test(ownerUserId)) {
+      return new Response(JSON.stringify({ error: 'Object path must follow {club_id}/{owner_user_id}/{file}' }), {
+        status: 400,
+        headers: corsHeaders,
+      });
+    }
+
+    // Verify caller roles in clubId via RLS-scoped query
+    const { data: roleRows } = await userClient
       .from('club_members')
       .select('role')
       .eq('club_id', clubId)
       .eq('user_id', userData.user.id)
-      .eq('is_active', true)
-      .limit(1)
-      .maybeSingle();
+      .eq('is_active', true);
 
-    if (!membership) {
+    const roles = new Set((roleRows ?? []).map((r) => r.role as string));
+    if (roles.size === 0) {
       return new Response(JSON.stringify({ error: 'Forbidden: Not a member of this club' }), { status: 403, headers: corsHeaders });
+    }
+
+    const isClubAdmin = roles.has('club_admin');
+    const isOwner = userData.user.id === ownerUserId;
+    let allowed = isClubAdmin || isOwner;
+
+    if (!allowed && bucket === 'body-reports' && roles.has('coach')) {
+      const adminClient = createClient(supabaseUrl, serviceKey);
+      const { data: assignment } = await adminClient
+        .from('customers')
+        .select('id, coaches!inner(user_id, status)')
+        .eq('club_id', clubId)
+        .eq('user_id', ownerUserId)
+        .eq('coaches.user_id', userData.user.id)
+        .eq('coaches.status', 'active')
+        .limit(1)
+        .maybeSingle();
+
+      if (assignment) {
+        const { data: consentOk } = await userClient.rpc('has_active_consent', {
+          p_club_id: clubId,
+          p_user_id: ownerUserId,
+          p_category: 'coach_health_access',
+        });
+        allowed = Boolean(consentOk);
+      }
+    }
+
+    if (!allowed && bucket === 'story-media') {
+      const { data: storyConsentOk } = await userClient.rpc('has_public_story_consent', {
+        p_club_id: clubId,
+        p_user_id: ownerUserId,
+      });
+      allowed = Boolean(storyConsentOk);
+    }
+
+    if (!allowed) {
+      return new Response(
+        JSON.stringify({ error: 'Forbidden: Insufficient ownership or consent for this file' }),
+        { status: 403, headers: corsHeaders },
+      );
     }
 
     const adminClient = createClient(supabaseUrl, serviceKey);

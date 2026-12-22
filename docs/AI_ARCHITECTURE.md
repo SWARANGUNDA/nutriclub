@@ -27,7 +27,7 @@ Image Upload / Manual Entry
 
 ## 3. AI Wellness Tools (Internal Tabbed Hub)
 1. **Report Analyser & Explanation** + **Historical Comparison**
-2. **Food Plate Analyser**: Uses local/approved vision model if available, otherwise offers a full **manual Indian food plate builder** with explicit uncertainty & range estimates (never claims exact calories from a photo alone).
+2. **Food Plate Scanner (`foodVisionScanner.ts`)**: Cross-device on-device photo scanner (mobile camera `capture="environment"`, tablet, laptop, desktop) using optional local Ollama Vision or lazy-loaded browser TensorFlow.js MobileNet (zero API keys, zero rate limits), paired with a 19-item editable Indian food checklist, portion multipliers (`0.5×`–`2×`), and approximate Energy/Protein/Carbs/Fat/Fibre ranges with explicit uncertainty disclosures.
 3. **General Wellness Meal Planner**: Affordable Indian meals tailored to preferences, allergies, lifestyle, budget, and available ingredients (blocks therapeutic medical diets).
 4. **Nutrition Label Scanner**: Tesseract.js OCR extraction of serving size, energy, protein, carbs, fat, sugar, fibre, sodium, ingredients, allergens with mandatory human confirmation.
 5. **Product Knowledge Assistant**: Answers strictly from verified `knowledge_sources` with source reference, version, and review date.

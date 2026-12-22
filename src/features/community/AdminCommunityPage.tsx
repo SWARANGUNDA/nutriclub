@@ -23,11 +23,28 @@ export function AdminCommunityPage() {
   const [offerDesc, setOfferDesc] = React.useState('');
   const [chalTitle, setChalTitle] = React.useState('');
   const [chalRules, setChalRules] = React.useState('');
+  const [leadNotesDraft, setLeadNotesDraft] = React.useState<Record<string, string>>({});
 
   const campaignsQuery = useQuery({
     queryKey: ['admin-campaigns', clubId],
-    queryFn: () => p3Service.listActiveCampaigns(clubId),
+    queryFn: () => p3Service.listAllClubCampaigns(clubId, 'club_admin'),
     enabled: Boolean(clubId),
+  });
+
+  const toggleOfferMutation = useMutation({
+    mutationFn: (offerId: string) => p3Service.toggleOfferActive(clubId, 'club_admin', offerId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-campaigns', clubId] });
+      toast({ title: 'Offer visibility updated', variant: 'success' });
+    },
+  });
+
+  const toggleChallengeMutation = useMutation({
+    mutationFn: (challengeId: string) => p3Service.toggleChallengeActive(clubId, 'club_admin', challengeId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-campaigns', clubId] });
+      toast({ title: 'Challenge visibility updated', variant: 'success' });
+    },
   });
 
   const storiesQuery = useQuery({
@@ -114,11 +131,11 @@ export function AdminCommunityPage() {
   });
 
   const assignCoachMutation = useMutation({
-    mutationFn: ({ leadId, coachId }: { leadId: string; coachId: string | null }) =>
-      p3Service.assignLeadCoach(clubId, 'club_admin', leadId, coachId),
+    mutationFn: ({ leadId, coachId, notes }: { leadId: string; coachId: string | null; notes?: string }) =>
+      p3Service.assignLeadCoach(clubId, 'club_admin', leadId, coachId, notes),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['admin-leads', clubId] });
-      toast({ title: 'Lead coach assignment updated', variant: 'success' });
+      toast({ title: 'Lead updated', variant: 'success' });
     },
   });
 
@@ -172,11 +189,16 @@ export function AdminCommunityPage() {
               </form>
               <div className="space-y-2 pt-3 text-xs">
                 {(campaignsQuery.data?.offers ?? []).map((o) => (
-                  <div key={o.id} className="flex justify-between rounded bg-canvas px-3 py-2">
+                  <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 rounded bg-canvas px-3 py-2">
                     <span className="font-medium text-ink">{o.title}</span>
-                    <Badge variant="outline">
-                      {o.redemptionsCount}/{o.redemptionLimit}
-                    </Badge>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline">
+                        {o.redemptionsCount}/{o.redemptionLimit}
+                      </Badge>
+                      <Button size="sm" variant="outline" onClick={() => toggleOfferMutation.mutate(o.id)}>
+                        {o.isActive ? 'Deactivate' : 'Activate'}
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -204,9 +226,14 @@ export function AdminCommunityPage() {
               </form>
               <div className="space-y-2 pt-3 text-xs">
                 {(campaignsQuery.data?.challenges ?? []).map((c) => (
-                  <div key={c.id} className="flex justify-between rounded bg-canvas px-3 py-2">
+                  <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded bg-canvas px-3 py-2">
                     <span className="font-medium text-ink">{c.title}</span>
-                    <Badge variant="default">{c.participantsCount} joined</Badge>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="default">{c.participantsCount} joined</Badge>
+                      <Button size="sm" variant="outline" onClick={() => toggleChallengeMutation.mutate(c.id)}>
+                        {c.isActive ? 'Deactivate' : 'Activate'}
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -222,13 +249,26 @@ export function AdminCommunityPage() {
             <CardContent className="space-y-3">
               {(storiesQuery.data ?? []).map((s) => (
                 <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-canvas p-3 text-xs">
-                  <div className="max-w-xl">
+                  <div className="max-w-xl space-y-2">
                     <p className="font-semibold text-ink">
                       {s.title} <span className="font-normal text-ink-muted">by {s.authorDisplayName}</span>
                     </p>
-                    <p className="mt-1 text-ink-muted">{s.storyText}</p>
+                    <p className="text-ink-muted">{s.storyText}</p>
+                    {s.hasPhotos && (s.beforePhotoDataUrl || s.afterPhotoDataUrl) ? (
+                      <div className="flex gap-2">
+                        {s.beforePhotoDataUrl ? (
+                          <img src={s.beforePhotoDataUrl} alt="Submitted before" className="h-16 w-20 rounded object-cover" />
+                        ) : null}
+                        {s.afterPhotoDataUrl ? (
+                          <img src={s.afterPhotoDataUrl} alt="Submitted after" className="h-16 w-20 rounded object-cover" />
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
                   <div className="flex items-center gap-2">
+                    {s.reportedCount > 0 ? (
+                      <Badge variant="error">Reported ({s.reportedCount})</Badge>
+                    ) : null}
                     <Badge variant={s.moderationStatus === 'approved' ? 'success' : 'warning'}>
                       {s.moderationStatus}
                     </Badge>
@@ -262,44 +302,67 @@ export function AdminCommunityPage() {
             </CardHeader>
             <CardContent className="space-y-2.5 text-xs">
               {(leadsQuery.data ?? []).map((lead) => (
-                <div key={lead.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-canvas p-3">
-                  <div>
-                    <p className="font-semibold text-ink">
-                      {lead.fullName} ({lead.phone})
-                    </p>
-                    <p className="text-ink-muted">
-                      Source: {lead.source} • Preferred Trial: {formatShortDate(lead.preferredTrialDate)}
-                    </p>
+                <div key={lead.id} className="space-y-2 rounded-xl border border-line bg-canvas p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-ink">
+                        {lead.fullName} ({lead.phone})
+                      </p>
+                      <p className="text-ink-muted">
+                        Source: {lead.source} • Preferred Trial: {formatShortDate(lead.preferredTrialDate)}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        aria-label="Assign coach"
+                        value={lead.assignedCoachId ?? ''}
+                        onChange={(e) =>
+                          assignCoachMutation.mutate({
+                            leadId: lead.id,
+                            coachId: e.target.value || null,
+                          })
+                        }
+                        className="h-8 rounded-md border border-line bg-surface px-2 text-xs"
+                      >
+                        <option value="">Unassigned</option>
+                        {(coachesQuery.data ?? []).map((co) => (
+                          <option key={co.id} value={co.id}>
+                            {co.fullName}
+                          </option>
+                        ))}
+                      </select>
+                      <Badge variant={lead.status === 'converted' ? 'success' : 'info'}>{lead.status}</Badge>
+                      {lead.status !== 'converted' ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => updateLeadMutation.mutate({ leadId: lead.id, status: 'converted' })}
+                        >
+                          Mark Converted
+                        </Button>
+                      ) : null}
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <select
-                      aria-label="Assign coach"
-                      value={lead.assignedCoachId ?? ''}
-                      onChange={(e) =>
+                  <div className="flex gap-2">
+                    <Input
+                      className="h-8 text-xs"
+                      placeholder="Follow-up notes..."
+                      value={leadNotesDraft[lead.id] ?? lead.notes}
+                      onChange={(e) => setLeadNotesDraft((prev) => ({ ...prev, [lead.id]: e.target.value }))}
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
                         assignCoachMutation.mutate({
                           leadId: lead.id,
-                          coachId: e.target.value || null,
+                          coachId: lead.assignedCoachId,
+                          notes: leadNotesDraft[lead.id] ?? lead.notes,
                         })
                       }
-                      className="h-8 rounded-md border border-line bg-surface px-2 text-xs"
                     >
-                      <option value="">Unassigned</option>
-                      {(coachesQuery.data ?? []).map((co) => (
-                        <option key={co.id} value={co.id}>
-                          {co.fullName}
-                        </option>
-                      ))}
-                    </select>
-                    <Badge variant={lead.status === 'converted' ? 'success' : 'info'}>{lead.status}</Badge>
-                    {lead.status !== 'converted' ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => updateLeadMutation.mutate({ leadId: lead.id, status: 'converted' })}
-                      >
-                        Mark Converted
-                      </Button>
-                    ) : null}
+                      Save Note
+                    </Button>
                   </div>
                 </div>
               ))}

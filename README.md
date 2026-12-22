@@ -9,5 +9,6 @@
 - **P3 — Growth & Community**: Public marketing website + trial booking, Lead CRM, referral links/QR codes, Amazon-style dashboard promotional carousel for offers & challenges, moderated Result Stories, in-app notifications, and support tickets.
 - **P4 — SaaS Monetisation**: Independent club onboarding, configurable SaaS plans & entitlements, manual UPI payment verification, usage metering, and Super Admin platform analytics.
 
-## Documentation
-See [`docs/`](./docs/) and [`AGENTS.md`](./AGENTS.md) for architecture, database schema, security rules, open business decisions, and progress tracking.
+## Documentation & Verification
+- See [`docs/`](./docs/) and [`AGENTS.md`](./AGENTS.md) for architecture, database migrations (`0001`–`0007`), Edge Functions (`supabase/functions/`), security rules, open business decisions (`docs/OPEN_DECISIONS.md`), and progress tracking (`docs/PROGRESS.md`).
+- Run locally: `npm install`, `npm run dev`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.

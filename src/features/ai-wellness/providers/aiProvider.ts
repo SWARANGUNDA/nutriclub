@@ -6,6 +6,18 @@ import type { AppLanguage } from '@/types/domain';
 
 export type AiProviderKind = 'rule_based' | 'ollama' | 'safe_fallback';
 
+export interface AiAssessmentRecord {
+  id: string;
+  clubId: string;
+  customerId: string;
+  assessmentType: 'report_explanation' | 'food_plate' | 'meal_plan' | 'label_scan' | 'assistant';
+  language: AppLanguage;
+  providerUsed: AiProviderKind;
+  explanationText: string;
+  safetyFlags: string[];
+  createdAt: string;
+}
+
 export interface AiQueryResponse {
   providerUsed: AiProviderKind;
   answer: string;
@@ -14,6 +26,8 @@ export interface AiQueryResponse {
   disclaimer: string;
 }
 
+const localAssessments: AiAssessmentRecord[] = [];
+
 export function hasAiProcessingConsent(clubId: string, userId: string): boolean {
   const records = getSyntheticDb().consents.filter(
     (c) => c.clubId === clubId && c.userId === userId && c.category === 'ai_processing',
@@ -21,6 +35,19 @@ export function hasAiProcessingConsent(clubId: string, userId: string): boolean 
   if (records.length === 0) return false;
   const latest = [...records].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   return Boolean(latest?.granted);
+}
+
+export async function checkAiProcessingConsent(clubId: string, userId: string): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    const { data, error } = await supabase.rpc('has_active_consent', {
+      p_club_id: clubId,
+      p_user_id: userId,
+      p_category: 'ai_processing',
+    });
+    if (!error) return Boolean(data);
+  }
+  return hasAiProcessingConsent(clubId, userId);
 }
 
 async function queryOllamaIfEnabled(prompt: string): Promise<string | null> {
@@ -51,6 +78,32 @@ async function queryOllamaIfEnabled(prompt: string): Promise<string | null> {
   }
 }
 
+export async function listAiAssessments(clubId: string, customerId: string): Promise<AiAssessmentRecord[]> {
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('ai_assessments')
+      .select('id, club_id, customer_id, assessment_type, language, provider_used, explanation_text, safety_flags_json, created_at')
+      .eq('club_id', clubId)
+      .eq('customer_id', customerId)
+      .order('created_at', { ascending: false })
+      .limit(20);
+    if (error) return [];
+    return (data ?? []).map((row) => ({
+      id: row.id as string,
+      clubId: row.club_id as string,
+      customerId: row.customer_id as string,
+      assessmentType: row.assessment_type as AiAssessmentRecord['assessmentType'],
+      language: row.language as AppLanguage,
+      providerUsed: row.provider_used as AiProviderKind,
+      explanationText: row.explanation_text as string,
+      safetyFlags: Array.isArray(row.safety_flags_json) ? (row.safety_flags_json as string[]) : [],
+      createdAt: row.created_at as string,
+    }));
+  }
+  return localAssessments.filter((a) => a.clubId === clubId && a.customerId === customerId).slice(0, 20);
+}
+
 export async function persistAiAssessment(params: {
   clubId: string;
   customerId: string;
@@ -62,26 +115,40 @@ export async function persistAiAssessment(params: {
   safetyFlags: string[];
 }): Promise<void> {
   const supabase = getSupabaseClient();
-  if (!supabase) return;
-  await Promise.all([
-    supabase.from('ai_assessments').insert({
-      club_id: params.clubId,
-      customer_id: params.customerId,
-      assessment_type: params.assessmentType,
-      language: params.language,
-      provider_used: params.providerUsed,
-      safety_flags_json: params.safetyFlags,
-      explanation_text: params.explanationText,
-      created_by: params.userId,
-    }),
-    supabase.from('ai_usage').insert({
-      club_id: params.clubId,
-      user_id: params.userId,
-      provider: params.providerUsed,
-      feature: params.assessmentType,
-      tokens_estimated: Math.ceil(params.explanationText.length / 4),
-    }),
-  ]);
+  if (supabase) {
+    await Promise.all([
+      supabase.from('ai_assessments').insert({
+        club_id: params.clubId,
+        customer_id: params.customerId,
+        assessment_type: params.assessmentType,
+        language: params.language,
+        provider_used: params.providerUsed,
+        safety_flags_json: params.safetyFlags,
+        explanation_text: params.explanationText,
+        created_by: params.userId,
+      }),
+      supabase.from('ai_usage').insert({
+        club_id: params.clubId,
+        user_id: params.userId,
+        provider: params.providerUsed,
+        feature: params.assessmentType,
+        tokens_estimated: Math.ceil(params.explanationText.length / 4),
+      }),
+    ]);
+    return;
+  }
+
+  localAssessments.unshift({
+    id: `ai-${crypto.randomUUID().slice(0, 8)}`,
+    clubId: params.clubId,
+    customerId: params.customerId,
+    assessmentType: params.assessmentType,
+    language: params.language,
+    providerUsed: params.providerUsed,
+    explanationText: params.explanationText,
+    safetyFlags: params.safetyFlags,
+    createdAt: new Date().toISOString(),
+  });
 }
 
 export async function askWellnessAssistant(params: {
@@ -93,7 +160,8 @@ export async function askWellnessAssistant(params: {
   medicalFlags?: string[];
   preferOllama?: boolean;
 }): Promise<AiQueryResponse> {
-  if (!hasAiProcessingConsent(params.clubId, params.userId)) {
+  const consented = await checkAiProcessingConsent(params.clubId, params.userId);
+  if (!consented) {
     throw new Error('AI Processing consent is withdrawn. Enable it in Privacy & Consent to use AI Wellness tools.');
   }
 
@@ -108,53 +176,51 @@ export async function askWellnessAssistant(params: {
     };
   }
 
-  // Match verified knowledge base first (zero hallucination)
   const lower = params.prompt.toLowerCase();
   const matchedKb = VERIFIED_KNOWLEDGE_BASE.filter(
     (kb) =>
-      lower.includes('formula') && kb.topic.includes('Formula') ||
-      lower.includes('afresh') && kb.topic.includes('Afresh') ||
-      (lower.includes('plate') || lower.includes('meal') || lower.includes('balanced')) && kb.topic.includes('Plate'),
+      (lower.includes('formula') && kb.topic.includes('Formula')) ||
+      (lower.includes('afresh') && kb.topic.includes('Afresh')) ||
+      ((lower.includes('plate') || lower.includes('meal') || lower.includes('balanced')) && kb.topic.includes('Plate')),
   );
 
+  let result: AiQueryResponse;
   if (matchedKb.length > 0) {
-    return {
+    result = {
       providerUsed: 'rule_based',
       answer: matchedKb.map((k) => `${k.title}: ${k.summary}`).join('\n\n'),
       citations: matchedKb.map((k) => `${k.sourceReference} (${k.sourceVersion}, reviewed ${k.reviewedAt})`),
       safetySeverity: safety.severity,
       disclaimer: safety.disclaimer,
     };
-  }
-
-  if (params.preferOllama) {
-    const ollamaReply = await queryOllamaIfEnabled(params.prompt);
+  } else {
+    const ollamaReply = params.preferOllama ? await queryOllamaIfEnabled(params.prompt) : null;
     if (ollamaReply) {
-      return {
+      result = {
         providerUsed: 'ollama',
         answer: ollamaReply,
         citations: ['Local Ollama Model (Safety-Filtered)'],
         safetySeverity: safety.severity,
         disclaimer: safety.disclaimer,
       };
+    } else {
+      const fallbackReplies: Record<AppLanguage, string> = {
+        en: 'General wellness guidance: Focus on consistent morning hydration, adequate protein across meals, half a plate of colourful vegetables, and regular weekly body composition tracking with your coach.',
+        te: 'సాధారణ వెల్‌నెస్ సూచన: ప్రతిరోజూ సరిపడా నీరు త్రాగడం, ప్రతి భోజనంలో ప్రోటీన్ మరియు కూరగాయలు చేర్చుకోవడం, మరియు మీ కోచ్‌తో వారానికోసారి ప్రగతిని సమీక్షించడం మంచిది.',
+        hi: 'सामान्य वेलनेस मार्गदर्शन: नियमित रूप से पर्याप्त पानी पिएं, प्रत्येक भोजन में प्रोटीन और सब्जियां शामिल करें, और अपने कोच के साथ साप्ताहिक प्रगति की समीक्षा करें।',
+      };
+      result = {
+        providerUsed: params.preferOllama ? 'safe_fallback' : 'rule_based',
+        answer: fallbackReplies[params.language],
+        citations: ['SVH 360 Reviewed Wellness Template'],
+        safetySeverity: safety.severity,
+        disclaimer: safety.disclaimer,
+      };
     }
   }
 
-  const fallbackReplies: Record<AppLanguage, string> = {
-    en: 'General wellness guidance: Focus on consistent morning hydration, adequate protein across meals, half a plate of colourful vegetables, and regular weekly body composition tracking with your coach.',
-    te: 'సాధారణ వెల్‌నెస్ సూచన: ప్రతిరోజూ సరిపడా నీరు త్రాగడం, ప్రతి భోజనంలో ప్రోటీన్ మరియు కూరగాయలు చేర్చుకోవడం, మరియు మీ కోచ్‌తో వారానికోసారి ప్రగతిని సమీక్షించడం మంచిది.',
-    hi: 'सामान्य वेलनेस मार्गदर्शन: नियमित रूप से पर्याप्त पानी पिएं, प्रत्येक भोजन में प्रोटीन और सब्जियां शामिल करें, और अपने कोच के साथ साप्ताहिक प्रगति की समीक्षा करें।',
-  };
-
-  const result: AiQueryResponse = {
-    providerUsed: params.preferOllama ? 'safe_fallback' : 'rule_based',
-    answer: fallbackReplies[params.language],
-    citations: ['SVH 360 Reviewed Wellness Template'],
-    safetySeverity: safety.severity,
-    disclaimer: safety.disclaimer,
-  };
   if (params.customerId) {
-    void persistAiAssessment({
+    await persistAiAssessment({
       clubId: params.clubId,
       customerId: params.customerId,
       userId: params.userId,

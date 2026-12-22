@@ -1,6 +1,6 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '@/providers/AuthProvider';
-import { MfaChallengePage } from '@/features/auth/AuthPages';
+import { MfaChallengePage } from '@/features/auth/MfaChallengePage';
 import { Skeleton } from '@/components/ui/States';
 import type { AppRole } from '@/types/domain';
 

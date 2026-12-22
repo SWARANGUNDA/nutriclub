@@ -143,6 +143,10 @@ export function CustomerDashboard({
   const [showAttendanceHistory, setShowAttendanceHistory] = React.useState(false);
   const [showAllReports, setShowAllReports] = React.useState(false);
   const [showQrPass, setShowQrPass] = React.useState(false);
+  const [calendarMonth, setCalendarMonth] = React.useState(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() };
+  });
 
   const clubId = session?.activeClubId ?? '';
 
@@ -672,28 +676,60 @@ export function CustomerDashboard({
             </CardHeader>
             <CardContent className="max-h-[75vh] space-y-4 overflow-y-auto">
               <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-subtle">
-                  December 2026 Check-In Calendar
-                </p>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCalendarMonth((prev) =>
+                        prev.month === 0 ? { year: prev.year - 1, month: 11 } : { year: prev.year, month: prev.month - 1 },
+                      )
+                    }
+                    className="rounded-md border border-line px-2 py-1 text-xs font-medium text-ink hover:bg-canvas"
+                  >
+                    Prev
+                  </button>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
+                    {new Date(calendarMonth.year, calendarMonth.month, 1).toLocaleDateString('en-IN', {
+                      month: 'long',
+                      year: 'numeric',
+                    })}{' '}
+                    Check-In Calendar
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCalendarMonth((prev) =>
+                        prev.month === 11 ? { year: prev.year + 1, month: 0 } : { year: prev.year, month: prev.month + 1 },
+                      )
+                    }
+                    className="rounded-md border border-line px-2 py-1 text-xs font-medium text-ink hover:bg-canvas"
+                  >
+                    Next
+                  </button>
+                </div>
                 <div className="grid grid-cols-7 gap-1.5 text-center text-xs">
-                  {Array.from({ length: 31 }, (_, i) => {
-                    const dayStr = `2026-12-${String(i + 1).padStart(2, '0')}`;
-                    const match = (attendanceQuery.data ?? []).find((a) => a.checkInDate === dayStr);
-                    return (
-                      <div
-                        key={dayStr}
-                        className={`rounded-lg border py-1.5 font-medium tabular-nums ${
-                          match?.status === 'present'
-                            ? 'border-[#157F49] bg-[#D6F3E2] text-[#146C43]'
-                            : match?.status === 'voided'
-                              ? 'border-[#F5C2C7] bg-[#FFF5F5] text-semantic-error line-through'
-                              : 'border-line bg-canvas text-ink-muted'
-                        }`}
-                      >
-                        {i + 1}
-                      </div>
-                    );
-                  })}
+                  {Array.from(
+                    { length: new Date(calendarMonth.year, calendarMonth.month + 1, 0).getDate() },
+                    (_, i) => {
+                      const monthStr = String(calendarMonth.month + 1).padStart(2, '0');
+                      const dayStr = `${calendarMonth.year}-${monthStr}-${String(i + 1).padStart(2, '0')}`;
+                      const match = (attendanceQuery.data ?? []).find((a) => a.checkInDate === dayStr);
+                      return (
+                        <div
+                          key={dayStr}
+                          className={`rounded-lg border py-1.5 font-medium tabular-nums ${
+                            match?.status === 'present'
+                              ? 'border-[#157F49] bg-[#D6F3E2] text-[#146C43]'
+                              : match?.status === 'voided'
+                                ? 'border-[#F5C2C7] bg-[#FFF5F5] text-semantic-error line-through'
+                                : 'border-line bg-canvas text-ink-muted'
+                          }`}
+                        >
+                          {i + 1}
+                        </div>
+                      );
+                    },
+                  )}
                 </div>
               </div>
               <table className="w-full text-left text-xs">
@@ -840,15 +876,39 @@ export function CustomerDashboard({
         </div>
       ) : null}
 
-      {/* Comparison Modal */}
+      {/* Comparison Modal (pick any 2 reports) */}
       {comparedPair && comparedPair[0] && comparedPair[1] ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px]">
           <Card className="w-full max-w-xl shadow-elevated">
             <CardHeader>
               <CardTitle>Report Comparison</CardTitle>
-              <CardDescription>
-                {formatShortDate(comparedPair[0].measuredAt)} vs {formatShortDate(comparedPair[1].measuredAt)}
-              </CardDescription>
+              <CardDescription>Select any two recorded reports to compare side-by-side.</CardDescription>
+              <div className="grid gap-2 pt-2 sm:grid-cols-2">
+                <select
+                  aria-label="Baseline report"
+                  value={compareIds?.[0] ?? ''}
+                  onChange={(e) => setCompareIds([e.target.value, compareIds![1]])}
+                  className="h-9 rounded-md border border-line bg-surface px-2 text-xs text-ink"
+                >
+                  {(reportsQuery.data ?? []).map((r) => (
+                    <option key={r.id} value={r.id}>
+                      Baseline: {formatShortDate(r.measuredAt)} ({r.reportType})
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Comparison report"
+                  value={compareIds?.[1] ?? ''}
+                  onChange={(e) => setCompareIds([compareIds![0], e.target.value])}
+                  className="h-9 rounded-md border border-line bg-surface px-2 text-xs text-ink"
+                >
+                  {(reportsQuery.data ?? []).map((r) => (
+                    <option key={r.id} value={r.id}>
+                      Compare: {formatShortDate(r.measuredAt)} ({r.reportType})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </CardHeader>
             <CardContent>
               <table className="w-full text-left text-xs">

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarCheck2, CheckCircle2, ClipboardList, Network, ShieldAlert, Users, Wallet } from 'lucide-react';
+import { CalendarCheck2, CheckCircle2, ClipboardList, Network, Plus, ShieldAlert, Users, Wallet, X } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
 import { p1Service } from '@/services/p1/p1Service';
 import { p4Service } from '@/services/p4/p4Service';
@@ -21,6 +21,10 @@ export function CoachNetworkPage() {
   const [followCustomerId, setFollowCustomerId] = React.useState('');
   const [followDate, setFollowDate] = React.useState('2026-12-16');
   const [followNote, setFollowNote] = React.useState('');
+  const [reportTargetId, setReportTargetId] = React.useState<string | null>(null);
+  const [repWeight, setRepWeight] = React.useState(75);
+  const [repBodyFat, setRepBodyFat] = React.useState(24);
+  const [repVisceral, setRepVisceral] = React.useState(9);
 
   const entitlementQuery = useQuery({
     queryKey: ['club-entitlements', clubId],
@@ -98,6 +102,38 @@ export function CoachNetworkPage() {
     },
   });
 
+  const addReportMutation = useMutation({
+    mutationFn: () => {
+      const target = customersQuery.data?.find((c) => c.id === reportTargetId);
+      if (!target) throw new Error('Select a customer');
+      return p1Service.createBodyReport(clubId, session!.user.id, session!.user.fullName, 'coach', {
+        customerId: target.id,
+        reportType: 'weekly',
+        deviceModel: 'Omron HBF-375',
+        weightKg: repWeight,
+        heightCm: target.heightCm,
+        bodyFatPct: repBodyFat,
+        visceralFat: repVisceral,
+        subcutaneousFatPct: Math.max(5, Number((repBodyFat * 0.78).toFixed(1))),
+        bmrKcal: 1650,
+        metabolicAge: 34,
+        skeletalMusclePct: 30,
+      });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['coach-consented-reports', clubId, session?.user.id] });
+      toast({ title: 'Body report recorded', variant: 'success' });
+      setReportTargetId(null);
+    },
+    onError: (err) => {
+      toast({
+        title: 'Cannot record body report',
+        description: err instanceof Error ? err.message : 'Check permissions and consent',
+        variant: 'error',
+      });
+    },
+  });
+
   if (!session) return null;
 
   const myCoach = coachesQuery.data?.find((c) => c.userId === session.user.id);
@@ -168,15 +204,32 @@ export function CoachNetworkPage() {
                           </p>
                         )}
                       </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => manualCheckInMutation.mutate(cust.id)}
-                        disabled={manualCheckInMutation.isPending}
-                      >
-                        <CalendarCheck2 className="h-4 w-4" />
-                        Record Check-In
-                      </Button>
+                      <div className="flex flex-wrap gap-2">
+                        {myCoach?.canAddReports ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setReportTargetId(cust.id);
+                              setRepWeight(latest?.measurements.weightKg ?? 75);
+                              setRepBodyFat(latest?.measurements.bodyFatPct ?? 24);
+                              setRepVisceral(latest?.measurements.visceralFat ?? 9);
+                            }}
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            Add Report
+                          </Button>
+                        ) : null}
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => manualCheckInMutation.mutate(cust.id)}
+                          disabled={manualCheckInMutation.isPending}
+                        >
+                          <CalendarCheck2 className="h-4 w-4" />
+                          Record Check-In
+                        </Button>
+                      </div>
                     </div>
                   );
                 })}
@@ -344,6 +397,46 @@ export function CoachNetworkPage() {
           </form>
         </CardContent>
       </Card>
+
+      {reportTargetId ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px]">
+          <Card className="w-full max-w-md shadow-elevated">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Record Consented Body Report</CardTitle>
+                <CardDescription>Requires Coach Report permission and active Coach Health Access consent.</CardDescription>
+              </div>
+              <button type="button" onClick={() => setReportTargetId(null)} className="rounded p-1 hover:bg-canvas">
+                <X className="h-4 w-4" />
+              </button>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <Label htmlFor="c-rep-wt">Weight (kg)</Label>
+                  <Input id="c-rep-wt" type="number" step="0.1" value={repWeight} onChange={(e) => setRepWeight(Number(e.target.value))} />
+                </div>
+                <div>
+                  <Label htmlFor="c-rep-bf">Body Fat %</Label>
+                  <Input id="c-rep-bf" type="number" step="0.1" value={repBodyFat} onChange={(e) => setRepBodyFat(Number(e.target.value))} />
+                </div>
+                <div>
+                  <Label htmlFor="c-rep-vf">Visceral Fat</Label>
+                  <Input id="c-rep-vf" type="number" step="0.5" value={repVisceral} onChange={(e) => setRepVisceral(Number(e.target.value))} />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button variant="outline" onClick={() => setReportTargetId(null)}>
+                  Cancel
+                </Button>
+                <Button onClick={() => addReportMutation.mutate()} disabled={addReportMutation.isPending}>
+                  Save Report
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      ) : null}
     </div>
   );
 }

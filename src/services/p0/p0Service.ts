@@ -301,8 +301,42 @@ export const p0Service = {
     return /^\d{6}$/.test(code.trim());
   },
 
-  verifyMfaCode(code: string): boolean {
-    return /^\d{6}$/.test(code.trim());
+  async verifyMfaCode(code: string): Promise<boolean> {
+    return this.verifyMfaChallenge(code);
+  },
+
+  async enrollAdminMfa(): Promise<{ factorId: string; qrCode: string; secret: string }> {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      throw new Error('Live TOTP MFA enrollment requires a configured Supabase project. In demo mode, enter any 6-digit code during MFA verification.');
+    }
+    const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'SVH 360 Admin' });
+    if (error || !data) throw new Error(error?.message ?? 'Unable to enroll MFA factor');
+    return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
+  },
+
+  async confirmAdminMfaEnrollment(userId: string, factorId: string, code: string): Promise<void> {
+    const supabase = getSupabaseClient();
+    if (!supabase) throw new Error('Supabase configuration required');
+    const { data: challenge, error: chErr } = await supabase.auth.mfa.challenge({ factorId });
+    if (chErr || !challenge) throw new Error(chErr?.message ?? 'Unable to start MFA challenge');
+    const { error: verErr } = await supabase.auth.mfa.verify({
+      factorId,
+      challengeId: challenge.id,
+      code: code.trim(),
+    });
+    if (verErr) throw new Error(verErr.message);
+    await supabase.from('profiles').update({ mfa_enabled: true }).eq('id', userId);
+  },
+
+  async unenrollAdminMfa(userId: string): Promise<void> {
+    const supabase = getSupabaseClient();
+    if (!supabase) throw new Error('Supabase configuration required');
+    const { data: factors } = await supabase.auth.mfa.listFactors();
+    for (const f of factors?.totp ?? []) {
+      await supabase.auth.mfa.unenroll({ factorId: f.id });
+    }
+    await supabase.from('profiles').update({ mfa_enabled: false }).eq('id', userId);
   },
 
   assertContextAccess(
@@ -784,6 +818,30 @@ export const p0Service = {
     if (retainDays < 30) {
       throw new Error('Retention period must be at least 30 days.');
     }
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('retention_policies')
+        .upsert(
+          {
+            club_id: clubId,
+            data_category: dataCategory,
+            retain_days: retainDays,
+            auto_purge_images: autoPurgeImages,
+          },
+          { onConflict: 'club_id,data_category' },
+        )
+        .select('*')
+        .single();
+      if (error || !data) throw new Error(error?.message ?? 'Failed to update retention policy');
+      return {
+        id: data.id as string,
+        clubId: data.club_id as string,
+        dataCategory: data.data_category as RetentionPolicy['dataCategory'],
+        retainDays: Number(data.retain_days),
+        autoPurgeImages: Boolean(data.auto_purge_images),
+      };
+    }
     const db = getSyntheticDb();
     const existing = db.retentionPolicies.find(
       (rp) => rp.clubId === clubId && rp.dataCategory === dataCategory,
@@ -802,6 +860,43 @@ export const p0Service = {
     };
     db.retentionPolicies.push(created);
     return created;
+  },
+
+  async updateSupportTicketStatus(
+    role: Exclude<AppRole, 'public'>,
+    ticketId: string,
+    status: SupportTicket['status'],
+    clubId: string | null = null,
+  ): Promise<SupportTicket> {
+    if (role !== 'super_admin' && role !== 'club_admin') {
+      throw new Error('Access denied: Administrator role required to update tickets.');
+    }
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      let query = supabase.from('support_tickets').update({ status }).eq('id', ticketId);
+      if (role === 'club_admin' && clubId) {
+        query = query.eq('club_id', clubId);
+      }
+      const { data, error } = await query.select('*').single();
+      if (error || !data) throw new Error(error?.message ?? 'Failed to update ticket status');
+      return {
+        id: data.id as string,
+        clubId: (data.club_id as string) ?? null,
+        userId: data.user_id as string,
+        category: data.category as SupportTicket['category'],
+        subject: data.subject as string,
+        message: '',
+        status: data.status as SupportTicket['status'],
+        priority: data.priority as SupportTicket['priority'],
+        createdAt: data.created_at as string,
+      };
+    }
+    const ticket = getSyntheticDb().supportTickets.find(
+      (t) => t.id === ticketId && (role === 'super_admin' || t.clubId === clubId),
+    );
+    if (!ticket) throw new Error('Support ticket not found');
+    ticket.status = status;
+    return { ...ticket };
   },
 
   async getSupportTickets(

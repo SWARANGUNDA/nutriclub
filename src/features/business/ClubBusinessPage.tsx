@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, FileText, IndianRupee, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
 import { p1Service } from '@/services/p1/p1Service';
+import { p4Service } from '@/services/p4/p4Service';
 import { expenseCreateSchema, saleCreateSchema, type ExpenseCreateInput, type SaleCreateInput } from '@/schemas/p1';
 import { formatPaiseToInr, formatShortDate } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
@@ -61,6 +62,12 @@ export function ClubBusinessPage() {
   const coachesQuery = useQuery({
     queryKey: ['admin-coaches', clubId],
     queryFn: () => p1Service.listCoaches(clubId, 'club_admin'),
+    enabled: Boolean(clubId),
+  });
+
+  const entitlementQuery = useQuery({
+    queryKey: ['club-entitlements', clubId],
+    queryFn: () => p4Service.getClubEntitlements(clubId),
     enabled: Boolean(clubId),
   });
 
@@ -186,32 +193,46 @@ export function ClubBusinessPage() {
       </div>
 
       {/* Exact Paise Financial Summary */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
+      {entitlementQuery.data && !entitlementQuery.data.entitlements.businessAnalytics ? (
+        <Card className="border-[#FCD34D] bg-[#FFFBEB]">
           <CardHeader>
-            <CardDescription>Net Revenue</CardDescription>
-            <CardTitle className="text-2xl">{formatPaiseToInr(netRevenuePaise)}</CardTitle>
+            <CardTitle className="text-base text-[#92400E]">
+              Margin Analytics Require Business Plan
+            </CardTitle>
+            <CardDescription>
+              Your club is currently on <strong>{entitlementQuery.data.planName}</strong>. Core sales, UPI verification,
+              and receipts remain active; upgrade to unlock margin &amp; profitability analytics.
+            </CardDescription>
           </CardHeader>
         </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>Estimated Product/Serving Cost</CardDescription>
-            <CardTitle className="text-2xl">{formatPaiseToInr(cogsPaise)}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>Operating Expenses</CardDescription>
-            <CardTitle className="text-2xl">{formatPaiseToInr(totalExpensesPaise)}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardDescription>Net Club Margin</CardDescription>
-            <CardTitle className="text-2xl text-brand-primary">{formatPaiseToInr(netMarginPaise)}</CardTitle>
-          </CardHeader>
-        </Card>
-      </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Card>
+            <CardHeader>
+              <CardDescription>Net Revenue</CardDescription>
+              <CardTitle className="text-2xl">{formatPaiseToInr(netRevenuePaise)}</CardTitle>
+            </CardHeader>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardDescription>Estimated Product/Serving Cost</CardDescription>
+              <CardTitle className="text-2xl">{formatPaiseToInr(cogsPaise)}</CardTitle>
+            </CardHeader>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardDescription>Operating Expenses</CardDescription>
+              <CardTitle className="text-2xl">{formatPaiseToInr(totalExpensesPaise)}</CardTitle>
+            </CardHeader>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardDescription>Net Club Margin</CardDescription>
+              <CardTitle className="text-2xl text-brand-primary">{formatPaiseToInr(netMarginPaise)}</CardTitle>
+            </CardHeader>
+          </Card>
+        </div>
+      )}
 
       <Tabs.Root defaultValue="sales" className="space-y-4">
         <Tabs.List className="flex flex-wrap gap-1.5 border-b border-line pb-2">

@@ -47,7 +47,12 @@
 
 ### AI, Community, CRM, Notifications & SaaS (P2–P4)
 - `knowledge_sources`, `ai_assessments`, `ai_usage`
-- `offers`, `offer_redemptions`, `challenges`, `challenge_participants`, `result_stories`, `ratings`
-- `leads`, `referrals`, `follow_ups`
+- `offers`, `offer_redemptions`, `challenges`, `challenge_participants`, `result_stories`
+- `leads`, `referrals`, `coach_follow_ups`
 - `notifications`, `support_tickets`, `support_messages`
-- `saas_plans`, `plan_entitlements`, `saas_subscriptions`, `saas_payments`, `usage_records`
+- `saas_plans`, `plan_entitlements`, `saas_subscriptions`, `saas_payments`, `usage_records`, `platform_announcements`
+
+## 3. Hardening Highlights (`0006`–`0007`)
+- **Tenant-Consistent Composite FKs**: `UNIQUE (club_id, id)` on parent tables + composite FKs on `customers`, `memberships`, `attendance`, `body_reports`, `report_measurements`, `product_batches`, `sale_items`, `payments`, `refunds`, `coach_follow_ups`, `offer_redemptions`, and `challenge_participants`.
+- **Latest-State Consent Helpers**: `has_active_consent(club_id, user_id, category)` and anon-safe `has_public_story_consent(club_id, user_id)` evaluate only the most recent consent record so withdrawals immediately revoke access.
+- **Scoped Private Storage**: `storage.objects` policies enforce `{club_id}/{owner_user_id}/{file}` ownership, Club Admin access, or assigned coach + active `coach_health_access` consent on `body-reports`.

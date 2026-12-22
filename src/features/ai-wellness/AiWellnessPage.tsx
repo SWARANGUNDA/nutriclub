@@ -37,7 +37,12 @@ import {
   type FoodScanDetectionResult,
 } from '@/features/ai-wellness/engine/foodVisionScanner';
 import { compressImageToWebP } from '@/lib/imageCompression';
-import { askWellnessAssistant, hasAiProcessingConsent } from '@/features/ai-wellness/providers/aiProvider';
+import {
+  askWellnessAssistant,
+  hasAiProcessingConsent,
+  listAiAssessments,
+  persistAiAssessment,
+} from '@/features/ai-wellness/providers/aiProvider';
 import { isSpeechSupported, speakWellnessText, stopSpeaking } from '@/features/ai-wellness/engine/voiceOutput';
 import { MANDATORY_BIA_DISCLOSURE } from '@/features/ai-wellness/engine/safetyGuardrails';
 import { formatShortDate } from '@/lib/utils';
@@ -107,6 +112,35 @@ export function AiWellnessPage() {
     queryKey: ['ai-reports', clubId, customer?.id],
     queryFn: () => p1Service.listBodyReports(clubId, session!.user.id, session!.activeRole, customer?.id),
     enabled: Boolean(session && clubId && customer?.id),
+  });
+
+  const historyQuery = useQuery({
+    queryKey: ['ai-history', clubId, customer?.id],
+    queryFn: () => listAiAssessments(clubId, customer!.id),
+    enabled: Boolean(session && clubId && customer?.id),
+  });
+
+  const saveAssessmentMutation = useMutation({
+    mutationFn: async (payload: {
+      assessmentType: 'report_explanation' | 'food_plate' | 'meal_plan' | 'label_scan' | 'assistant';
+      explanationText: string;
+    }) => {
+      if (!customer) throw new Error('No customer profile found');
+      await persistAiAssessment({
+        clubId,
+        customerId: customer.id,
+        userId: session!.user.id,
+        assessmentType: payload.assessmentType,
+        language: explainLang,
+        providerUsed: 'rule_based',
+        explanationText: payload.explanationText,
+        safetyFlags: [],
+      });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['ai-history', clubId, customer?.id] });
+      toast({ title: 'AI wellness insight saved to history', variant: 'success' });
+    },
   });
 
   const saveOcrReportMutation = useMutation({
@@ -271,10 +305,12 @@ export function AiWellnessPage() {
       const res = await askWellnessAssistant({
         clubId,
         userId: session.user.id,
+        customerId: customer?.id,
         prompt,
         language: explainLang,
         medicalFlags: customer?.medicalFlags ?? [],
       });
+      void queryClient.invalidateQueries({ queryKey: ['ai-history', clubId, customer?.id] });
       setAssistantReply({
         answer: res.answer,
         citations: res.citations,
@@ -389,16 +425,32 @@ export function AiWellnessPage() {
                     {deterministicAnalysis.explanationText}
                   </div>
 
-                  {isSpeechSupported() ? (
+                  <div className="flex flex-wrap gap-2">
+                    {isSpeechSupported() ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleSpeak(deterministicAnalysis.explanationText)}
+                      >
+                        {isSpeaking ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                        {isSpeaking ? 'Stop Voice' : 'Listen in Selected Language'}
+                      </Button>
+                    ) : null}
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => handleSpeak(deterministicAnalysis.explanationText)}
+                      disabled={saveAssessmentMutation.isPending}
+                      onClick={() =>
+                        saveAssessmentMutation.mutate({
+                          assessmentType: 'report_explanation',
+                          explanationText: deterministicAnalysis.explanationText,
+                        })
+                      }
                     >
-                      {isSpeaking ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-                      {isSpeaking ? 'Stop Voice' : 'Listen in Selected Language'}
+                      <Save className="h-3.5 w-3.5" />
+                      Save to Assessment History
                     </Button>
-                  ) : null}
+                  </div>
 
                   <div className="space-y-1.5">
                     {deterministicAnalysis.deltas.map((d) => (
@@ -907,6 +959,29 @@ export function AiWellnessPage() {
                   </p>
                 </div>
               ))}
+
+              <div className="border-t border-line pt-3">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-subtle">
+                  Saved AI Assessment History ({historyQuery.data?.length ?? 0})
+                </p>
+                {(historyQuery.data ?? []).length === 0 ? (
+                  <p className="text-xs text-ink-muted">No saved wellness assessments yet.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {(historyQuery.data ?? []).slice(0, 5).map((item) => (
+                      <div key={item.id} className="rounded-lg border border-line bg-canvas p-2.5 text-xs">
+                        <div className="flex items-center justify-between">
+                          <Badge variant="outline" className="capitalize">
+                            {item.assessmentType.replace('_', ' ')}
+                          </Badge>
+                          <span className="text-[11px] text-ink-subtle">{formatShortDate(item.createdAt)}</span>
+                        </div>
+                        <p className="mt-1 line-clamp-2 text-ink-muted">{item.explanationText}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </CardContent>
           </Card>
         </Tabs.Content>

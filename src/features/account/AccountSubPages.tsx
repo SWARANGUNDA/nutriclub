@@ -1,13 +1,17 @@
+import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, CreditCard, Download, Gift, Settings, ShieldCheck, Sparkles, Trophy } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
+import { isSupabaseConfigured } from '@/lib/supabase';
+import { p0Service } from '@/services/p0/p0Service';
 import { p1Service } from '@/services/p1/p1Service';
 import { p3Service } from '@/services/p3/p3Service';
 import { formatPaiseToInr, formatShortDate } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Input, Label } from '@/components/ui/FormControls';
 import { EmptyState, Skeleton } from '@/components/ui/States';
 import { useToast } from '@/components/shared/ToastProvider';
 import type { AppLanguage } from '@/types/domain';
@@ -253,14 +257,49 @@ export function MyPaymentsPage() {
 export function AccountSettingsPage() {
   const { session, setLanguage } = useAuth();
   const { toast } = useToast();
+  const [mfaSetup, setMfaSetup] = React.useState<{ factorId: string; qrCode: string; secret: string } | null>(null);
+  const [totpCode, setTotpCode] = React.useState('');
+  const [mfaBusy, setMfaBusy] = React.useState(false);
 
   if (!session) return null;
+
+  const isAdmin = session.activeRole === 'club_admin' || session.activeRole === 'super_admin';
+  const liveSupabase = isSupabaseConfigured();
+
+  const handleEnrollMfa = async () => {
+    setMfaBusy(true);
+    try {
+      const setup = await p0Service.enrollAdminMfa();
+      setMfaSetup(setup);
+      toast({ title: 'Scan QR in Authenticator app', description: 'Enter the 6-digit code to finish enabling TOTP.', variant: 'info' });
+    } catch (err) {
+      toast({ title: 'MFA enrollment unavailable', description: err instanceof Error ? err.message : 'Error', variant: 'error' });
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const handleConfirmEnroll = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaSetup) return;
+    setMfaBusy(true);
+    try {
+      await p0Service.confirmAdminMfaEnrollment(session.user.id, mfaSetup.factorId, totpCode);
+      setMfaSetup(null);
+      setTotpCode('');
+      toast({ title: 'Admin TOTP MFA enabled', variant: 'success' });
+    } catch (err) {
+      toast({ title: 'Verification failed', description: err instanceof Error ? err.message : 'Invalid code', variant: 'error' });
+    } finally {
+      setMfaBusy(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Account Settings</h1>
-        <p className="text-sm text-ink-muted">Language preferences, security, and privacy controls.</p>
+        <p className="text-sm text-ink-muted">Language preferences, administrator MFA security, and privacy controls.</p>
       </div>
 
       <div className="grid gap-5 md:grid-cols-2">
@@ -305,16 +344,54 @@ export function AccountSettingsPage() {
               MFA Status: <strong>{session.user.mfaEnabled ? 'Admin TOTP Enabled' : 'Standard Password'}</strong>
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" asChild>
-              <Link to="/account/privacy">Manage Consents &amp; Data Export</Link>
-            </Button>
-            <Button size="sm" variant="outline" asChild>
-              <Link to="/account/support">
-                <Sparkles className="h-3.5 w-3.5" />
-                Help &amp; Grievances
-              </Link>
-            </Button>
+          <CardContent className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" asChild>
+                <Link to="/account/privacy">Manage Consents &amp; Data Export</Link>
+              </Button>
+              <Button size="sm" variant="outline" asChild>
+                <Link to="/account/support">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Help &amp; Grievances
+                </Link>
+              </Button>
+            </div>
+
+            {isAdmin ? (
+              <div className="space-y-2 border-t border-line pt-3 text-xs">
+                <p className="font-semibold text-ink">Administrator TOTP 2FA</p>
+                {liveSupabase ? (
+                  mfaSetup ? (
+                    <form onSubmit={(e) => void handleConfirmEnroll(e)} className="space-y-2">
+                      <img src={mfaSetup.qrCode} alt="Authenticator QR code" className="h-36 w-36 rounded border border-line bg-white p-1" />
+                      <p className="font-mono text-[11px] text-ink-muted">Secret: {mfaSetup.secret}</p>
+                      <Label htmlFor="enroll-totp">Enter 6-digit code</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          id="enroll-totp"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={totpCode}
+                          onChange={(e) => setTotpCode(e.target.value)}
+                          required
+                        />
+                        <Button type="submit" size="sm" disabled={mfaBusy}>
+                          Verify
+                        </Button>
+                      </div>
+                    </form>
+                  ) : (
+                    <Button size="sm" variant="outline" disabled={mfaBusy} onClick={() => void handleEnrollMfa()}>
+                      {session.user.mfaEnabled ? 'Add Another TOTP Device' : 'Enroll TOTP Authenticator'}
+                    </Button>
+                  )
+                ) : (
+                  <p className="text-ink-muted">
+                    Demo mode active: TOTP MFA challenge is active for admin sessions (any 6 digits accepted). Connect live Supabase credentials for real authenticator app QR enrollment.
+                  </p>
+                )}
+              </div>
+            ) : null}
           </CardContent>
         </Card>
       </div>

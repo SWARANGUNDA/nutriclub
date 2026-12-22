@@ -1,5 +1,19 @@
 # SVH 360 — Changelog
 
+## [1.6.0] — Full Project Audit, SQL/Edge Hardening & Complete Supabase Wiring (2026-12-22)
+### Added
+- SQL migration `0007_hardening_rls_composite_fks_and_rpcs.sql`: `has_active_consent` & `has_public_story_consent` helpers (fixing withdrawn-consent historical-row leak and anonymous public story RLS read), tenant-consistent composite FKs across 15 child relationships, strict owner/admin/consented-coach private `storage.objects` read/insert/delete policies, `correct_attendance_record`, `verify_club_upi_sale`, `get_club_ai_usage_month`, hardened refunds (partial refund + cap validation), sale/report validation, and `create_club_onboarding` trial subscription & usage initialization.
+- POSIX backup/restore scripts `scripts/backup-db.sh` and `scripts/restore-db.sh` matching `docs/SECURITY_AND_PRIVACY.md`.
+- Expanded `supabase/seed.sql` with provisional SaaS plans, entitlements, subscriptions, usage rows, default club membership plans, approved knowledge sources, sample offer/challenge, and platform announcement.
+- Expanded `supabase/tests/01_rls_tenant_isolation.sql` to verify RLS on all 52 tables, 15 helper/RPC functions, composite FKs, anon isolation, and consent check defaults.
+- UI workflow completions: extracted `MfaChallengePage.tsx` (eliminating Vite chunk warning), Admin TOTP MFA enrollment UI in `AccountSettingsPage`, dynamic month-navigable Attendance Calendar & selectable 2-report Comparison Modal in `CustomerDashboard`, Coach Record Body Report modal in `CoachNetworkPage`, SaaS quota warning banner / coach reassignment / customer status / plan toggle / membership adjustments / revision history timeline / product availability toggle in `ClubManagementPage`, `businessAnalytics` entitlement gate banner in `ClubBusinessPage`, active toggles / lead notes editor / reported count & photo thumbnails in `AdminCommunityPage`, full Edit Plan & Entitlements modal / plan assignment / safe expiry / platform support ticket queue in `SuperAdminPages`, and AI assessment history persistence + display in `AiWellnessPage`.
+- Expanded `tests/unit/p0p4CompletedWorkflows.test.ts` (7 test files, 34/34 tests passing).
+
+### Changed
+- Completed live Supabase PostgREST/RPC/MFA wiring across all remaining methods in `p0Service.ts`, `p1Service.ts` (35 methods including customer quota blocking), `p3Service.ts`, `p4Service.ts`, and `aiProvider.ts`.
+- Hardened all three Edge Functions: `signed-storage-url` (ownership, admin, and coach health consent checks + `ALLOWED_ORIGIN`), `export-user-data` (added customers, memberships, attendance, body reports, payments/receipts, offers, challenges, stories), and `ai-gateway` (medical safety blocking, PII scrubbing, monthly `ai_usage` quota rate-limiting, `geminiRes.ok` check, output sanitizer).
+- Removed unused `src/features/p0-shells/RoleHomePages.tsx` and synced `AuthProvider.setLanguage` with session state.
+
 ## [1.5.0] — Live Supabase Wiring, Transactional RPCs & Edge Functions (2026-12-11)
 ### Added
 - SQL migration `0006_triggers_rpcs_storage_and_complete_rls.sql`: `auth.users` → `profiles` auto-creation trigger, `coach_follow_ups` table & RLS, full P1–P4 RLS insert/update coverage, private `storage.objects` tenant policies, and transactional RPCs (`confirm_body_report`, `revise_body_report`, `record_sale_and_payment`, `process_refund_reversal`, `verify_saas_upi_payment`).

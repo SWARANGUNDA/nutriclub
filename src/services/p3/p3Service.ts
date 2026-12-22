@@ -191,7 +191,7 @@ function hasStoryConsent(clubId: string, userId: string): boolean {
   const consents = getSyntheticDb().consents.filter(
     (c) => c.clubId === clubId && c.userId === userId && c.category === 'public_stories',
   );
-  if (consents.length === 0) return true; // default seeded story has consent unless withdrawn; new submissions check explicit consent
+  if (consents.length === 0) return true;
   const latest = [...consents].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   return Boolean(latest?.granted);
 }
@@ -207,6 +207,72 @@ function hasPhotoConsent(clubId: string, userId: string): boolean {
 
 const UNSAFE_CHALLENGE_PATTERN = /\b(rapid\s*weight\s*loss|crash\s*diet|lose\s+\d+\s*kg\s+in\s+\d+\s*days|starvation)\b/i;
 
+function mapOfferRow(o: Record<string, unknown>): ClubOffer {
+  return {
+    id: o.id as string,
+    clubId: o.club_id as string,
+    title: o.title as string,
+    description: o.description as string,
+    accentLabel: 'CLUB OFFER',
+    startDate: o.start_date as string,
+    endDate: o.end_date as string,
+    eligibility: o.eligibility as string,
+    redemptionLimit: Number(o.redemption_limit),
+    redemptionsCount: 0,
+    termsText: (o.terms_text as string) ?? '',
+    isActive: Boolean(o.is_active),
+  };
+}
+
+function mapChallengeRow(c: Record<string, unknown>): ClubChallenge {
+  return {
+    id: c.id as string,
+    clubId: c.club_id as string,
+    title: c.title as string,
+    description: c.description as string,
+    durationDays: Number(c.duration_days),
+    rulesText: c.rules_text as string,
+    startDate: c.start_date as string,
+    endDate: c.end_date as string,
+    participantsCount: 0,
+    isActive: Boolean(c.is_active),
+  };
+}
+
+function mapStoryRow(s: Record<string, unknown>): ResultStory {
+  const club = s.clubs as unknown as { name?: string } | null;
+  return {
+    id: s.id as string,
+    clubId: s.club_id as string,
+    userId: s.user_id as string,
+    authorDisplayName: s.author_display_name as string,
+    clubName: club?.name ?? 'SVH Nutrition Centre',
+    title: s.title as string,
+    storyText: s.story_text as string,
+    rating: Number(s.rating),
+    hasPhotos: Boolean(s.has_photos),
+    moderationStatus: s.moderation_status as ResultStory['moderationStatus'],
+    reportedCount: Number(s.reported_count ?? 0),
+    createdAt: s.created_at as string,
+  };
+}
+
+function mapLeadRow(l: Record<string, unknown>): LeadRecord {
+  return {
+    id: l.id as string,
+    clubId: l.club_id as string,
+    fullName: l.full_name as string,
+    phone: l.phone as string,
+    email: (l.email as string) ?? '',
+    source: l.source as LeadRecord['source'],
+    assignedCoachId: (l.assigned_coach_id as string) ?? null,
+    preferredTrialDate: (l.preferred_trial_date as string) ?? '',
+    status: l.status as LeadRecord['status'],
+    notes: (l.notes as string) ?? '',
+    createdAt: l.created_at as string,
+  };
+}
+
 export const p3Service = {
   // Active (non-expired) Offers & Challenges for Carousel
   async listActiveCampaigns(clubId: string, todayIso = new Date().toISOString().slice(0, 10)): Promise<{
@@ -220,32 +286,8 @@ export const p3Service = {
         supabase.from('challenges').select('*').eq('club_id', clubId).eq('is_active', true).gte('end_date', todayIso),
       ]);
       return {
-        offers: (offersRes.data ?? []).map((o) => ({
-          id: o.id as string,
-          clubId: o.club_id as string,
-          title: o.title as string,
-          description: o.description as string,
-          accentLabel: 'CLUB OFFER',
-          startDate: o.start_date as string,
-          endDate: o.end_date as string,
-          eligibility: o.eligibility as string,
-          redemptionLimit: Number(o.redemption_limit),
-          redemptionsCount: 0,
-          termsText: (o.terms_text as string) ?? '',
-          isActive: Boolean(o.is_active),
-        })),
-        challenges: (chalsRes.data ?? []).map((c) => ({
-          id: c.id as string,
-          clubId: c.club_id as string,
-          title: c.title as string,
-          description: c.description as string,
-          durationDays: Number(c.duration_days),
-          rulesText: c.rules_text as string,
-          startDate: c.start_date as string,
-          endDate: c.end_date as string,
-          participantsCount: 0,
-          isActive: Boolean(c.is_active),
-        })),
+        offers: (offersRes.data ?? []).map((o) => mapOfferRow(o as Record<string, unknown>)),
+        challenges: (chalsRes.data ?? []).map((c) => mapChallengeRow(c as Record<string, unknown>)),
       };
     }
     const store = getP3Store();
@@ -264,12 +306,55 @@ export const p3Service = {
     };
   },
 
+  async listAllClubCampaigns(clubId: string, role: Exclude<AppRole, 'public'>): Promise<{
+    offers: ClubOffer[];
+    challenges: ClubChallenge[];
+  }> {
+    if (role !== 'club_admin') throw new Error('Club Admin required');
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const [offersRes, chalsRes] = await Promise.all([
+        supabase.from('offers').select('*').eq('club_id', clubId).order('created_at', { ascending: false }),
+        supabase.from('challenges').select('*').eq('club_id', clubId).order('created_at', { ascending: false }),
+      ]);
+      return {
+        offers: (offersRes.data ?? []).map((o) => mapOfferRow(o as Record<string, unknown>)),
+        challenges: (chalsRes.data ?? []).map((c) => mapChallengeRow(c as Record<string, unknown>)),
+      };
+    }
+    const store = getP3Store();
+    return {
+      offers: store.offers.filter((o) => o.clubId === clubId),
+      challenges: store.challenges.filter((c) => c.clubId === clubId),
+    };
+  },
+
   async createOffer(
     clubId: string,
     role: Exclude<AppRole, 'public'>,
     input: Omit<ClubOffer, 'id' | 'clubId' | 'redemptionsCount' | 'isActive'>,
   ): Promise<ClubOffer> {
     if (role !== 'club_admin') throw new Error('Club Admin required');
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('offers')
+        .insert({
+          club_id: clubId,
+          title: input.title,
+          description: input.description,
+          start_date: input.startDate,
+          end_date: input.endDate,
+          eligibility: input.eligibility,
+          redemption_limit: input.redemptionLimit,
+          terms_text: input.termsText,
+          is_active: true,
+        })
+        .select('*')
+        .single();
+      if (error || !data) throw new Error(error?.message ?? 'Failed to create offer');
+      return mapOfferRow(data as Record<string, unknown>);
+    }
     const offer: ClubOffer = {
       ...input,
       id: `off-${crypto.randomUUID().slice(0, 8)}`,
@@ -281,7 +366,39 @@ export const p3Service = {
     return offer;
   },
 
+  async toggleOfferActive(clubId: string, role: Exclude<AppRole, 'public'>, offerId: string): Promise<ClubOffer> {
+    if (role !== 'club_admin') throw new Error('Club Admin required');
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data: curr } = await supabase.from('offers').select('*').eq('id', offerId).eq('club_id', clubId).single();
+      if (!curr) throw new Error('Offer not found');
+      const { data, error } = await supabase
+        .from('offers')
+        .update({ is_active: !curr.is_active })
+        .eq('id', offerId)
+        .eq('club_id', clubId)
+        .select('*')
+        .single();
+      if (error || !data) throw new Error(error?.message ?? 'Failed to toggle offer');
+      return mapOfferRow(data as Record<string, unknown>);
+    }
+    const offer = getP3Store().offers.find((o) => o.id === offerId && o.clubId === clubId);
+    if (!offer) throw new Error('Offer not found');
+    offer.isActive = !offer.isActive;
+    return { ...offer };
+  },
+
   async activateOffer(clubId: string, offerId: string, userId: string): Promise<void> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { error } = await supabase.from('offer_redemptions').insert({
+        club_id: clubId,
+        offer_id: offerId,
+        user_id: userId,
+      });
+      if (error) throw new Error(error.message);
+      return;
+    }
     const store = getP3Store();
     const offer = store.offers.find((o) => o.id === offerId && o.clubId === clubId);
     if (!offer) throw new Error('Offer not found');
@@ -304,6 +421,25 @@ export const p3Service = {
     if (UNSAFE_CHALLENGE_PATTERN.test(`${input.title} ${input.description} ${input.rulesText}`)) {
       throw new Error('Unsafe rapid weight-loss competitions are strictly prohibited.');
     }
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('challenges')
+        .insert({
+          club_id: clubId,
+          title: input.title,
+          description: input.description,
+          duration_days: input.durationDays,
+          rules_text: input.rulesText,
+          start_date: input.startDate,
+          end_date: input.endDate,
+          is_active: true,
+        })
+        .select('*')
+        .single();
+      if (error || !data) throw new Error(error?.message ?? 'Failed to create challenge');
+      return mapChallengeRow(data as Record<string, unknown>);
+    }
     const chal: ClubChallenge = {
       ...input,
       id: `chal-${crypto.randomUUID().slice(0, 8)}`,
@@ -315,7 +451,47 @@ export const p3Service = {
     return chal;
   },
 
+  async toggleChallengeActive(clubId: string, role: Exclude<AppRole, 'public'>, challengeId: string): Promise<ClubChallenge> {
+    if (role !== 'club_admin') throw new Error('Club Admin required');
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data: curr } = await supabase.from('challenges').select('*').eq('id', challengeId).eq('club_id', clubId).single();
+      if (!curr) throw new Error('Challenge not found');
+      const { data, error } = await supabase
+        .from('challenges')
+        .update({ is_active: !curr.is_active })
+        .eq('id', challengeId)
+        .eq('club_id', clubId)
+        .select('*')
+        .single();
+      if (error || !data) throw new Error(error?.message ?? 'Failed to toggle challenge');
+      return mapChallengeRow(data as Record<string, unknown>);
+    }
+    const chal = getP3Store().challenges.find((c) => c.id === challengeId && c.clubId === clubId);
+    if (!chal) throw new Error('Challenge not found');
+    chal.isActive = !chal.isActive;
+    return { ...chal };
+  },
+
   async enrollInChallenge(clubId: string, challengeId: string, userId: string): Promise<ChallengeEnrollment> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('challenge_participants')
+        .upsert(
+          { club_id: clubId, challenge_id: challengeId, user_id: userId, progress_pct: 10, completed: false },
+          { onConflict: 'challenge_id,user_id' },
+        )
+        .select('*')
+        .single();
+      if (error || !data) throw new Error(error?.message ?? 'Failed to enroll');
+      return {
+        challengeId: data.challenge_id as string,
+        userId: data.user_id as string,
+        progressPct: Number(data.progress_pct),
+        completed: Boolean(data.completed),
+      };
+    }
     const store = getP3Store();
     const chal = store.challenges.find((c) => c.id === challengeId && c.clubId === clubId);
     if (!chal) throw new Error('Challenge not found');
@@ -328,6 +504,22 @@ export const p3Service = {
   },
 
   async listUserRedeemedOffers(clubId: string, userId: string): Promise<Array<ClubOffer & { redeemedAt: string }>> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('offer_redemptions')
+        .select('redeemed_at, offers(*)')
+        .eq('club_id', clubId)
+        .eq('user_id', userId)
+        .order('redeemed_at', { ascending: false });
+      if (error) throw new Error(error.message);
+      return (data ?? [])
+        .map((r) => {
+          const offer = r.offers as unknown as Record<string, unknown> | null;
+          return offer ? { ...mapOfferRow(offer), redeemedAt: r.redeemed_at as string } : null;
+        })
+        .filter((x): x is ClubOffer & { redeemedAt: string } => Boolean(x));
+    }
     const store = getP3Store();
     return store.offerRedemptions
       .filter((r) => r.userId === userId)
@@ -342,6 +534,25 @@ export const p3Service = {
     clubId: string,
     userId: string,
   ): Promise<Array<ClubChallenge & { enrolled: boolean; progressPct: number; completed: boolean }>> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const [chalRes, enrRes] = await Promise.all([
+        supabase.from('challenges').select('*').eq('club_id', clubId).eq('is_active', true),
+        supabase.from('challenge_participants').select('*').eq('club_id', clubId).eq('user_id', userId),
+      ]);
+      const enrMap = new Map(
+        (enrRes.data ?? []).map((e) => [e.challenge_id as string, e]),
+      );
+      return (chalRes.data ?? []).map((c) => {
+        const enr = enrMap.get(c.id as string);
+        return {
+          ...mapChallengeRow(c as Record<string, unknown>),
+          enrolled: Boolean(enr),
+          progressPct: Number(enr?.progress_pct ?? 0),
+          completed: Boolean(enr?.completed ?? false),
+        };
+      });
+    }
     const store = getP3Store();
     return store.challenges
       .filter((c) => c.clubId === clubId && c.isActive)
@@ -362,6 +573,26 @@ export const p3Service = {
     userId: string,
     progressPct: number,
   ): Promise<ChallengeEnrollment> {
+    const clamped = Math.max(0, Math.min(100, Math.round(progressPct)));
+    const completed = clamped >= 100;
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('challenge_participants')
+        .upsert(
+          { club_id: clubId, challenge_id: challengeId, user_id: userId, progress_pct: clamped, completed },
+          { onConflict: 'challenge_id,user_id' },
+        )
+        .select('*')
+        .single();
+      if (error || !data) throw new Error(error?.message ?? 'Failed to update progress');
+      return {
+        challengeId: data.challenge_id as string,
+        userId: data.user_id as string,
+        progressPct: Number(data.progress_pct),
+        completed: Boolean(data.completed),
+      };
+    }
     const store = getP3Store();
     const chal = store.challenges.find((c) => c.id === challengeId && c.clubId === clubId);
     if (!chal) throw new Error('Challenge not found');
@@ -369,13 +600,25 @@ export const p3Service = {
     if (!enr) {
       enr = await this.enrollInChallenge(clubId, challengeId, userId);
     }
-    enr.progressPct = Math.max(0, Math.min(100, Math.round(progressPct)));
-    enr.completed = enr.progressPct >= 100;
+    enr.progressPct = clamped;
+    enr.completed = completed;
     return { ...enr };
   },
 
   // Result Stories (Consent-Gated & Moderated)
   async listPublishedStories(clubId?: string): Promise<ResultStory[]> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      let query = supabase
+        .from('result_stories')
+        .select('*, clubs(name)')
+        .eq('moderation_status', 'approved')
+        .order('created_at', { ascending: false });
+      if (clubId) query = query.eq('club_id', clubId);
+      const { data, error } = await query;
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((s) => mapStoryRow(s as Record<string, unknown>));
+    }
     return getP3Store().stories.filter(
       (s) =>
         (!clubId || s.clubId === clubId) &&
@@ -386,6 +629,16 @@ export const p3Service = {
 
   async listClubStoriesForModeration(clubId: string, role: Exclude<AppRole, 'public'>): Promise<ResultStory[]> {
     if (role !== 'club_admin') throw new Error('Club Admin required');
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('result_stories')
+        .select('*, clubs(name)')
+        .eq('club_id', clubId)
+        .order('created_at', { ascending: false });
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((s) => mapStoryRow(s as Record<string, unknown>));
+    }
     return getP3Store().stories.filter((s) => s.clubId === clubId);
   },
 
@@ -404,6 +657,36 @@ export const p3Service = {
       throw new Error('Unsupported medical or guaranteed transformation claims cannot be submitted.');
     }
     const wantsPhotos = Boolean(params.beforePhotoDataUrl || params.afterPhotoDataUrl);
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      if (wantsPhotos) {
+        const { data: photoOk } = await supabase.rpc('has_active_consent', {
+          p_club_id: params.clubId,
+          p_user_id: params.userId,
+          p_category: 'before_after_photos',
+        });
+        if (!photoOk) {
+          throw new Error('Before-and-after photos require explicit Before-and-After Photographs consent in Privacy & Consent.');
+        }
+      }
+      const { data, error } = await supabase
+        .from('result_stories')
+        .insert({
+          club_id: params.clubId,
+          user_id: params.userId,
+          author_display_name: params.authorDisplayName,
+          title: params.title,
+          story_text: params.storyText,
+          rating: params.rating,
+          has_photos: wantsPhotos,
+          moderation_status: 'pending',
+        })
+        .select('*, clubs(name)')
+        .single();
+      if (error || !data) throw new Error(error?.message ?? 'Failed to submit story');
+      return mapStoryRow(data as Record<string, unknown>);
+    }
+
     if (wantsPhotos && !hasPhotoConsent(params.clubId, params.userId)) {
       throw new Error('Before-and-after photos require explicit Before-and-After Photographs consent in Privacy & Consent.');
     }
@@ -428,10 +711,34 @@ export const p3Service = {
   },
 
   async listMyStories(clubId: string, userId: string): Promise<ResultStory[]> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('result_stories')
+        .select('*, clubs(name)')
+        .eq('club_id', clubId)
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((s) => mapStoryRow(s as Record<string, unknown>));
+    }
     return getP3Store().stories.filter((s) => s.clubId === clubId && s.userId === userId);
   },
 
   async withdrawOwnStory(clubId: string, userId: string, storyId: string): Promise<ResultStory> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('result_stories')
+        .update({ moderation_status: 'withdrawn' })
+        .eq('id', storyId)
+        .eq('club_id', clubId)
+        .eq('user_id', userId)
+        .select('*, clubs(name)')
+        .single();
+      if (error || !data) throw new Error(error?.message ?? 'Failed to withdraw story');
+      return mapStoryRow(data as Record<string, unknown>);
+    }
     const story = getP3Store().stories.find((s) => s.id === storyId && s.clubId === clubId && s.userId === userId);
     if (!story) throw new Error('Story not found');
     story.moderationStatus = 'withdrawn';
@@ -445,6 +752,18 @@ export const p3Service = {
     status: 'approved' | 'rejected',
   ): Promise<ResultStory> {
     if (role !== 'club_admin') throw new Error('Club Admin required');
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('result_stories')
+        .update({ moderation_status: status })
+        .eq('id', storyId)
+        .eq('club_id', clubId)
+        .select('*, clubs(name)')
+        .single();
+      if (error || !data) throw new Error(error?.message ?? 'Failed to moderate story');
+      return mapStoryRow(data as Record<string, unknown>);
+    }
     const story = getP3Store().stories.find((s) => s.id === storyId && s.clubId === clubId);
     if (!story) throw new Error('Story not found');
     story.moderationStatus = status;
@@ -452,6 +771,17 @@ export const p3Service = {
   },
 
   async reportStory(storyId: string): Promise<void> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data: curr } = await supabase.from('result_stories').select('reported_count').eq('id', storyId).maybeSingle();
+      if (curr) {
+        await supabase
+          .from('result_stories')
+          .update({ reported_count: Number(curr.reported_count ?? 0) + 1 })
+          .eq('id', storyId);
+      }
+      return;
+    }
     const story = getP3Store().stories.find((s) => s.id === storyId);
     if (story) story.reportedCount += 1;
   },
@@ -483,19 +813,7 @@ export const p3Service = {
         .select('*')
         .single();
       if (error || !data) throw new Error(error?.message ?? 'Failed to record trial booking');
-      return {
-        id: data.id as string,
-        clubId: data.club_id as string,
-        fullName: data.full_name as string,
-        phone: data.phone as string,
-        email: (data.email as string) ?? '',
-        source: data.source as LeadRecord['source'],
-        assignedCoachId: null,
-        preferredTrialDate: (data.preferred_trial_date as string) ?? input.preferredTrialDate,
-        status: data.status as LeadRecord['status'],
-        notes: (data.notes as string) ?? '',
-        createdAt: data.created_at as string,
-      };
+      return mapLeadRow(data as Record<string, unknown>);
     }
     const store = getP3Store();
     if (input.referralCode) {
@@ -523,6 +841,16 @@ export const p3Service = {
 
   async listLeads(clubId: string, role: Exclude<AppRole, 'public'>): Promise<LeadRecord[]> {
     if (role !== 'club_admin' && role !== 'coach') throw new Error('Access denied');
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('leads')
+        .select('*')
+        .eq('club_id', clubId)
+        .order('created_at', { ascending: false });
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((l) => mapLeadRow(l as Record<string, unknown>));
+    }
     return getP3Store().leads.filter((l) => l.clubId === clubId);
   },
 
@@ -533,6 +861,18 @@ export const p3Service = {
     status: LeadRecord['status'],
   ): Promise<LeadRecord> {
     if (role !== 'club_admin' && role !== 'coach') throw new Error('Access denied');
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('leads')
+        .update({ status })
+        .eq('id', leadId)
+        .eq('club_id', clubId)
+        .select('*')
+        .single();
+      if (error || !data) throw new Error(error?.message ?? 'Failed to update lead status');
+      return mapLeadRow(data as Record<string, unknown>);
+    }
     const lead = getP3Store().leads.find((l) => l.id === leadId && l.clubId === clubId);
     if (!lead) throw new Error('Lead not found');
     lead.status = status;
@@ -547,6 +887,20 @@ export const p3Service = {
     notes?: string,
   ): Promise<LeadRecord> {
     if (role !== 'club_admin' && role !== 'coach') throw new Error('Access denied');
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const patch: Record<string, unknown> = { assigned_coach_id: coachId };
+      if (notes !== undefined) patch.notes = notes;
+      const { data, error } = await supabase
+        .from('leads')
+        .update(patch)
+        .eq('id', leadId)
+        .eq('club_id', clubId)
+        .select('*')
+        .single();
+      if (error || !data) throw new Error(error?.message ?? 'Failed to update lead');
+      return mapLeadRow(data as Record<string, unknown>);
+    }
     const lead = getP3Store().leads.find((l) => l.id === leadId && l.clubId === clubId);
     if (!lead) throw new Error('Lead not found');
     lead.assignedCoachId = coachId;
@@ -555,6 +909,40 @@ export const p3Service = {
   },
 
   async getOrCreateReferralCode(clubId: string, userId: string, userName: string): Promise<ReferralRecord> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data: existing } = await supabase
+        .from('referrals')
+        .select('*')
+        .eq('club_id', clubId)
+        .eq('referrer_user_id', userId)
+        .maybeSingle();
+      if (existing) {
+        return {
+          id: existing.id as string,
+          clubId: existing.club_id as string,
+          referrerUserId: existing.referrer_user_id as string,
+          referralCode: existing.referral_code as string,
+          conversionsCount: Number(existing.conversions_count ?? 0),
+        };
+      }
+      const prefix = userName.replace(/[^a-zA-Z]/g, '').slice(0, 5).toUpperCase() || 'MEM';
+      const code = `SVH-${prefix}${Math.floor(10 + Math.random() * 89)}`;
+      const { data, error } = await supabase
+        .from('referrals')
+        .insert({ club_id: clubId, referrer_user_id: userId, referral_code: code })
+        .select('*')
+        .single();
+      if (error || !data) throw new Error(error?.message ?? 'Failed to create referral code');
+      return {
+        id: data.id as string,
+        clubId: data.club_id as string,
+        referrerUserId: data.referrer_user_id as string,
+        referralCode: data.referral_code as string,
+        conversionsCount: Number(data.conversions_count ?? 0),
+      };
+    }
+
     const store = getP3Store();
     const existing = store.referrals.find((r) => r.clubId === clubId && r.referrerUserId === userId);
     if (existing) return existing;
@@ -572,12 +960,41 @@ export const p3Service = {
 
   // In-App Notifications
   async listNotifications(userId: string): Promise<InAppNotification[]> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('notifications')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(30);
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((n) => ({
+        id: n.id as string,
+        clubId: (n.club_id as string) ?? null,
+        userId: n.user_id as string,
+        category: n.category as InAppNotification['category'],
+        title: n.title as string,
+        body: n.body as string,
+        isRead: Boolean(n.is_read),
+        createdAt: n.created_at as string,
+      }));
+    }
     return getP3Store()
       .notifications.filter((n) => n.userId === userId)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
 
   async markNotificationRead(userId: string, notificationId: string): Promise<void> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      await supabase
+        .from('notifications')
+        .update({ is_read: true })
+        .eq('id', notificationId)
+        .eq('user_id', userId);
+      return;
+    }
     const n = getP3Store().notifications.find((item) => item.id === notificationId && item.userId === userId);
     if (n) n.isRead = true;
   },

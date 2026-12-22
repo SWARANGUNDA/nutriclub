@@ -3,9 +3,10 @@ import * as Tabs from '@radix-ui/react-tabs';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Edit3, Plus, Search, ShieldCheck, X } from 'lucide-react';
+import { AlertTriangle, Edit3, History, Plus, Search, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
 import { p1Service } from '@/services/p1/p1Service';
+import { p4Service } from '@/services/p4/p4Service';
 import { compressImageToWebP } from '@/lib/imageCompression';
 import {
   bodyReportSchema,
@@ -30,6 +31,7 @@ export function ClubManagementPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = React.useState('');
   const [reviseTarget, setReviseTarget] = React.useState<BodyReport | null>(null);
+  const [historyTarget, setHistoryTarget] = React.useState<BodyReport | null>(null);
   const [revWeight, setRevWeight] = React.useState(75);
   const [revBodyFat, setRevBodyFat] = React.useState(24);
   const [revReason, setRevReason] = React.useState('');
@@ -99,13 +101,57 @@ export function ClubManagementPage() {
     enabled: Boolean(clubId),
   });
 
+  const quotaQuery = useQuery({
+    queryKey: ['club-quota', clubId],
+    queryFn: () => p4Service.checkClubQuotaStatus(clubId),
+    enabled: Boolean(clubId),
+  });
+
   // Mutations
   const createCustomerMutation = useMutation({
     mutationFn: (input: CustomerCreateInput) => p1Service.createCustomer(clubId, 'club_admin', input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['admin-customers', clubId] });
+      void queryClient.invalidateQueries({ queryKey: ['club-quota', clubId] });
       toast({ title: 'Customer registered', variant: 'success' });
       customerForm.reset();
+    },
+    onError: (err) => {
+      toast({ title: 'Customer creation blocked', description: err instanceof Error ? err.message : 'Error', variant: 'error' });
+    },
+  });
+
+  const updateCustomerMutation = useMutation({
+    mutationFn: ({ customerId, assignedCoachId, status }: { customerId: string; assignedCoachId?: string | null; status?: 'lead' | 'trial' | 'active' | 'inactive' }) =>
+      p1Service.updateCustomer(clubId, 'club_admin', customerId, { assignedCoachId, status }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-customers', clubId] });
+      toast({ title: 'Customer updated', variant: 'success' });
+    },
+  });
+
+  const togglePlanMutation = useMutation({
+    mutationFn: (planId: string) => p1Service.toggleMembershipPlanActive(clubId, 'club_admin', planId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-plans', clubId] });
+      toast({ title: 'Plan status updated', variant: 'success' });
+    },
+  });
+
+  const adjustMembershipMutation = useMutation({
+    mutationFn: ({ membershipId, f1Delta, afreshDelta, daysDelta, status, reason }: { membershipId: string; f1Delta: number; afreshDelta: number; daysDelta: number; status?: 'active' | 'cancelled'; reason: string }) =>
+      p1Service.adjustMembership(clubId, session!.user.id, 'club_admin', membershipId, { f1Delta, afreshDelta, daysDelta, status, reason }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-memberships', clubId] });
+      toast({ title: 'Membership adjusted & audited', variant: 'success' });
+    },
+  });
+
+  const toggleProductMutation = useMutation({
+    mutationFn: (productId: string) => p1Service.toggleProductAvailability(clubId, 'club_admin', productId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-products', clubId] });
+      toast({ title: 'Product availability updated', variant: 'success' });
     },
   });
 
@@ -327,6 +373,19 @@ export function ClubManagementPage() {
         </Tabs.List>
 
         <Tabs.Content value="customers" className="space-y-6">
+          {quotaQuery.data && quotaQuery.data.warningLevel !== 'ok' ? (
+            <div className="flex items-center gap-2 rounded-xl border border-[#FCD34D] bg-[#FFFBEB] px-4 py-3 text-xs font-medium text-[#92400E]">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>
+                SaaS Customer Quota Alert: <strong>{quotaQuery.data.customersUsed}</strong> /{' '}
+                {quotaQuery.data.customerLimit} used ({quotaQuery.data.usagePct}%).{' '}
+                {quotaQuery.data.warningLevel === 'exceeded'
+                  ? 'New registrations are paused until you upgrade your club plan.'
+                  : 'Approaching plan limit.'}
+              </span>
+            </div>
+          ) : null}
+
           <div className="grid gap-6 lg:grid-cols-3">
             <Card className="lg:col-span-2">
               <CardHeader>
@@ -354,10 +413,45 @@ export function ClubManagementPage() {
                         {c.fullName} <span className="text-xs text-ink-muted">({c.customerCode})</span>
                       </p>
                       <p className="text-xs text-ink-muted">
-                        {c.email} • Goal: {c.wellnessGoal.replace('_', ' ')} • Lang: {c.preferredLanguage.toUpperCase()}
+                        {c.email || c.phone} • Goal: {c.wellnessGoal.replace('_', ' ')} • Lang: {c.preferredLanguage.toUpperCase()}
                       </p>
                     </div>
-                    <Badge variant={c.status === 'active' ? 'success' : 'info'}>{c.status}</Badge>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        aria-label={`Assign coach for ${c.fullName}`}
+                        value={c.assignedCoachId ?? ''}
+                        onChange={(e) =>
+                          updateCustomerMutation.mutate({
+                            customerId: c.id,
+                            assignedCoachId: e.target.value || null,
+                          })
+                        }
+                        className="h-8 rounded-md border border-line bg-surface px-2 text-xs"
+                      >
+                        <option value="">No Coach</option>
+                        {(coachesQuery.data ?? []).map((co) => (
+                          <option key={co.id} value={co.id}>
+                            {co.fullName.split(' (')[0]}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        aria-label={`Status for ${c.fullName}`}
+                        value={c.status}
+                        onChange={(e) =>
+                          updateCustomerMutation.mutate({
+                            customerId: c.id,
+                            status: e.target.value as 'lead' | 'trial' | 'active' | 'inactive',
+                          })
+                        }
+                        className="h-8 rounded-md border border-line bg-surface px-2 text-xs capitalize"
+                      >
+                        <option value="lead">lead</option>
+                        <option value="trial">trial</option>
+                        <option value="active">active</option>
+                        <option value="inactive">inactive</option>
+                      </select>
+                    </div>
                   </div>
                 ))}
               </CardContent>
@@ -467,7 +561,7 @@ export function ClubManagementPage() {
               {(plansQuery.data ?? []).map((plan) => (
                 <div
                   key={plan.id}
-                  className="flex items-center justify-between rounded-xl border border-line bg-canvas p-3 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-canvas p-3 text-sm"
                 >
                   <div>
                     <p className="font-semibold text-ink">{plan.name}</p>
@@ -475,7 +569,12 @@ export function ClubManagementPage() {
                       {plan.durationDays} days • {plan.f1Servings} F1 + {plan.afreshServings} Afresh
                     </p>
                   </div>
-                  <Badge variant="default">{formatPaiseToInr(plan.pricePaise)}</Badge>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="default">{formatPaiseToInr(plan.pricePaise)}</Badge>
+                    <Button size="sm" variant="outline" onClick={() => togglePlanMutation.mutate(plan.id)}>
+                      {plan.isActive ? 'Deactivate' : 'Activate'}
+                    </Button>
+                  </div>
                 </div>
               ))}
 
@@ -505,15 +604,50 @@ export function ClubManagementPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               {(membershipsQuery.data ?? []).map((m) => (
-                <div key={m.id} className="rounded-xl border border-line bg-canvas p-3 text-xs">
+                <div key={m.id} className="space-y-2 rounded-xl border border-line bg-canvas p-3 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-ink">{m.planName}</span>
                     <Badge variant={m.status === 'active' ? 'success' : 'outline'}>{m.status}</Badge>
                   </div>
-                  <p className="mt-1 text-ink-muted">
+                  <p className="text-ink-muted">
                     Valid: {formatShortDate(m.startsOn)} – {formatShortDate(m.endsOn)} • F1: {m.f1Remaining}/{m.f1Total} •
                     Afresh: {m.afreshRemaining}/{m.afreshTotal}
                   </p>
+                  {m.status === 'active' ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          adjustMembershipMutation.mutate({
+                            membershipId: m.id,
+                            f1Delta: 1,
+                            afreshDelta: 1,
+                            daysDelta: 1,
+                            reason: 'Complimentary +1 day extension',
+                          })
+                        }
+                      >
+                        +1 Day / Serving
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() =>
+                          adjustMembershipMutation.mutate({
+                            membershipId: m.id,
+                            f1Delta: 0,
+                            afreshDelta: 0,
+                            daysDelta: 0,
+                            status: 'cancelled',
+                            reason: 'Cancelled by Club Admin',
+                          })
+                        }
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  ) : null}
                 </div>
               ))}
               {customers[0] && plansQuery.data?.[0] ? (
@@ -705,7 +839,10 @@ export function ClubManagementPage() {
                     ) : null}
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline">Revisions: {r.revisions.length}</Badge>
+                    <Button size="sm" variant="ghost" onClick={() => setHistoryTarget(r)}>
+                      <History className="h-3.5 w-3.5" />
+                      Revisions ({r.revisions.length})
+                    </Button>
                     <Button
                       size="sm"
                       variant="outline"
@@ -822,6 +959,25 @@ export function ClubManagementPage() {
 
           <Card>
             <CardHeader>
+              <CardTitle>Catalog Availability &amp; Verification</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-xs">
+              {(productsQuery.data ?? []).map((p) => (
+                <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-canvas px-3 py-2">
+                  <div>
+                    <span className="font-semibold text-ink">{p.name}</span>{' '}
+                    <span className="text-ink-muted">({p.sku}) • {formatPaiseToInr(p.mrpPaise)}</span>
+                  </div>
+                  <Button size="sm" variant="outline" onClick={() => toggleProductMutation.mutate(p.id)}>
+                    {p.isAvailable ? 'Mark Unavailable' : 'Mark Available'}
+                  </Button>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
               <CardTitle>Product Batch Inventory &amp; Alerts</CardTitle>
               <CardDescription>Tracks batch expiry dates, low-stock thresholds, and stock movements.</CardDescription>
             </CardHeader>
@@ -931,6 +1087,43 @@ export function ClubManagementPage() {
                   Save Revision
                 </Button>
               </div>
+            </CardContent>
+          </Card>
+        </div>
+      ) : null}
+
+      {/* Body Report Revision History Modal */}
+      {historyTarget ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px]">
+          <Card className="w-full max-w-lg shadow-elevated">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Revision History Timeline</CardTitle>
+                <CardDescription>
+                  {formatShortDate(historyTarget.measuredAt)} ({historyTarget.reportType})
+                </CardDescription>
+              </div>
+              <button type="button" onClick={() => setHistoryTarget(null)} className="rounded p-1 hover:bg-canvas">
+                <X className="h-4 w-4" />
+              </button>
+            </CardHeader>
+            <CardContent className="max-h-80 space-y-2.5 overflow-y-auto text-xs">
+              {historyTarget.revisions.length === 0 ? (
+                <p className="text-ink-muted">No revisions recorded — original confirmed measurements remain unchanged.</p>
+              ) : (
+                historyTarget.revisions.map((rev) => (
+                  <div key={rev.id} className="rounded-lg border border-line bg-canvas p-3">
+                    <p className="font-semibold text-ink">{rev.reason}</p>
+                    <p className="text-ink-muted">
+                      Edited by {rev.editedBy} • {formatShortDate(rev.editedAt)}
+                    </p>
+                    <p className="mt-1 tabular-nums text-ink">
+                      Weight: {rev.previousValues.weightKg} → <strong>{rev.newValues.weightKg} kg</strong> • Body Fat:{' '}
+                      {rev.previousValues.bodyFatPct}% → <strong>{rev.newValues.bodyFatPct}%</strong>
+                    </p>
+                  </div>
+                ))
+              )}
             </CardContent>
           </Card>
         </div>

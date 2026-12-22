@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BarChart3, Building2, CheckCircle2, CreditCard, Megaphone, ShieldCheck, XCircle } from 'lucide-react';
+import { BarChart3, Building2, CheckCircle2, CreditCard, LifeBuoy, Megaphone, Pencil, ShieldCheck, X, XCircle } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
+import { p0Service } from '@/services/p0/p0Service';
 import { p4Service } from '@/services/p4/p4Service';
 import { activePaymentGateway } from '@/services/p4/paymentGateway';
 import { formatPaiseToInr, formatShortDate } from '@/lib/utils';
@@ -11,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input, Label, Textarea } from '@/components/ui/FormControls';
 import { AdminComplianceConsole } from '@/features/compliance/CompliancePages';
 import { useToast } from '@/components/shared/ToastProvider';
+import type { SaasPlan } from '@/types/p4';
 
 export function SuperAdminOverviewPage() {
   const { session } = useAuth();
@@ -103,6 +105,10 @@ export function SuperAdminClubsPage() {
     queryKey: ['sa-clubs'],
     queryFn: () => p4Service.listAllClubs('super_admin'),
   });
+  const plansQuery = useQuery({
+    queryKey: ['sa-plans'],
+    queryFn: () => p4Service.listPlans(),
+  });
   const subsQuery = useQuery({
     queryKey: ['sa-subs'],
     queryFn: () => p4Service.listSubscriptions('super_admin'),
@@ -122,11 +128,30 @@ export function SuperAdminClubsPage() {
     },
   });
 
+  const assignPlanMutation = useMutation({
+    mutationFn: ({ clubId, planId }: { clubId: string; planId: string }) =>
+      p4Service.changeSubscriptionPlan(clubId, 'super_admin', planId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['sa-subs'] });
+      void queryClient.invalidateQueries({ queryKey: ['sa-analytics'] });
+      toast({ title: 'Club SaaS plan updated', variant: 'success' });
+    },
+  });
+
+  const expireMutation = useMutation({
+    mutationFn: (clubId: string) => p4Service.expireSubscriptionSafely('super_admin', clubId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['sa-subs'] });
+      void queryClient.invalidateQueries({ queryKey: ['sa-analytics'] });
+      toast({ title: 'Subscription expired safely — club data preserved', variant: 'info' });
+    },
+  });
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Independent Nutrition Clubs</h1>
-        <p className="text-sm text-ink-muted">Approve onboarded clubs, monitor usage metering, and manage subscription status.</p>
+        <p className="text-sm text-ink-muted">Approve onboarded clubs, assign SaaS plans, monitor usage metering, and handle safe expiry.</p>
       </div>
 
       <div className="space-y-3">
@@ -147,7 +172,27 @@ export function SuperAdminClubsPage() {
                     {usage ? ` • Storage: ${usage.storageUsedMb} MB • AI Calls: ${usage.aiCallsMonth}` : ''}
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label={`Assign SaaS plan for ${club.name}`}
+                    value={sub?.planId ?? ''}
+                    onChange={(e) => {
+                      if (e.target.value) assignPlanMutation.mutate({ clubId: club.id, planId: e.target.value });
+                    }}
+                    className="h-9 rounded-md border border-line bg-surface px-2 text-xs"
+                  >
+                    <option value="">Assign plan...</option>
+                    {(plansQuery.data ?? []).map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                  {sub && sub.status !== 'expired' ? (
+                    <Button size="sm" variant="ghost" onClick={() => expireMutation.mutate(club.id)}>
+                      Expire Safely
+                    </Button>
+                  ) : null}
                   {club.status !== 'active' ? (
                     <Button size="sm" onClick={() => statusMutation.mutate({ clubId: club.id, status: 'active' })}>
                       Approve / Activate
@@ -174,6 +219,19 @@ export function SuperAdminClubsPage() {
 export function SuperAdminBillingPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [editingPlan, setEditingPlan] = React.useState<SaasPlan | null>(null);
+  const [priceRupees, setPriceRupees] = React.useState(0);
+  const [custLimit, setCustLimit] = React.useState(30);
+  const [storageMb, setStorageMb] = React.useState(150);
+  const [aiLimit, setAiLimit] = React.useState(100);
+  const [graceDays, setGraceDays] = React.useState(7);
+  const [entState, setEntState] = React.useState<SaasPlan['entitlements']>({
+    aiExplanations: false,
+    coachManagement: false,
+    communityTools: false,
+    customBranding: false,
+    businessAnalytics: false,
+  });
 
   const plansQuery = useQuery({
     queryKey: ['sa-plans'],
@@ -196,17 +254,32 @@ export function SuperAdminBillingPage() {
   });
 
   const updatePlanMutation = useMutation({
-    mutationFn: ({ planId, pricePaise, limit }: { planId: string; pricePaise: number; limit: number }) =>
-      p4Service.updatePlanConfig('super_admin', planId, {
-        monthlyPricePaise: pricePaise,
-        customerLimit: limit,
-        aiMonthlyLimit: 500,
+    mutationFn: () =>
+      p4Service.updatePlanConfig('super_admin', editingPlan!.id, {
+        monthlyPricePaise: Math.round(priceRupees * 100),
+        customerLimit: custLimit,
+        storageLimitMb: storageMb,
+        aiMonthlyLimit: aiLimit,
+        graceDays,
+        entitlements: entState,
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['sa-plans'] });
-      toast({ title: 'SaaS plan limits updated', variant: 'success' });
+      void queryClient.invalidateQueries({ queryKey: ['sa-analytics'] });
+      toast({ title: 'SaaS plan & entitlements saved', variant: 'success' });
+      setEditingPlan(null);
     },
   });
+
+  const openEditor = (plan: SaasPlan) => {
+    setEditingPlan(plan);
+    setPriceRupees(plan.monthlyPricePaise / 100);
+    setCustLimit(plan.customerLimit);
+    setStorageMb(plan.storageLimitMb);
+    setAiLimit(plan.aiMonthlyLimit);
+    setGraceDays(plan.graceDays);
+    setEntState({ ...plan.entitlements });
+  };
 
   return (
     <div className="space-y-6">
@@ -228,23 +301,20 @@ export function SuperAdminBillingPage() {
               <CardDescription>{formatPaiseToInr(plan.monthlyPricePaise)} / month</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 text-xs text-ink-muted">
-              <p>Customer Limit: {plan.customerLimit}</p>
-              <p>Storage Limit: {plan.storageLimitMb} MB</p>
-              <p>AI Calls / mo: {plan.aiMonthlyLimit}</p>
-              <p>Grace Period: {plan.graceDays} days</p>
-              <Button
-                size="sm"
-                variant="outline"
-                className="mt-2 w-full"
-                onClick={() =>
-                  updatePlanMutation.mutate({
-                    planId: plan.id,
-                    pricePaise: plan.monthlyPricePaise,
-                    limit: plan.customerLimit + 10,
-                  })
-                }
-              >
-                +10 Customer Entitlement
+              <p>Customer Limit: <strong>{plan.customerLimit}</strong></p>
+              <p>Storage Limit: <strong>{plan.storageLimitMb} MB</strong></p>
+              <p>AI Calls / mo: <strong>{plan.aiMonthlyLimit}</strong></p>
+              <p>Grace Period: <strong>{plan.graceDays} days</strong></p>
+              <div className="flex flex-wrap gap-1 pt-1">
+                {plan.entitlements.aiExplanations ? <Badge variant="success">AI</Badge> : null}
+                {plan.entitlements.coachManagement ? <Badge variant="success">Coaches</Badge> : null}
+                {plan.entitlements.communityTools ? <Badge variant="success">Community</Badge> : null}
+                {plan.entitlements.customBranding ? <Badge variant="success">Branding</Badge> : null}
+                {plan.entitlements.businessAnalytics ? <Badge variant="success">Analytics</Badge> : null}
+              </div>
+              <Button size="sm" variant="outline" className="mt-2 w-full" onClick={() => openEditor(plan)}>
+                <Pencil className="h-3.5 w-3.5" />
+                Edit Plan &amp; Entitlements
               </Button>
             </CardContent>
           </Card>
@@ -290,11 +360,86 @@ export function SuperAdminBillingPage() {
           ))}
         </CardContent>
       </Card>
+
+      {editingPlan ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px]">
+          <Card className="w-full max-w-lg shadow-elevated">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Edit {editingPlan.name}</CardTitle>
+                <CardDescription>All limits and feature toggles are stored in DB tables.</CardDescription>
+              </div>
+              <button type="button" onClick={() => setEditingPlan(null)} className="rounded p-1 hover:bg-canvas">
+                <X className="h-4 w-4" />
+              </button>
+            </CardHeader>
+            <CardContent className="space-y-4 text-xs">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div>
+                  <Label htmlFor="ep-price">Monthly Price (₹)</Label>
+                  <Input id="ep-price" type="number" min={0} value={priceRupees} onChange={(e) => setPriceRupees(Number(e.target.value))} />
+                </div>
+                <div>
+                  <Label htmlFor="ep-cust">Customer Limit</Label>
+                  <Input id="ep-cust" type="number" min={1} value={custLimit} onChange={(e) => setCustLimit(Number(e.target.value))} />
+                </div>
+                <div>
+                  <Label htmlFor="ep-stor">Storage (MB)</Label>
+                  <Input id="ep-stor" type="number" min={10} value={storageMb} onChange={(e) => setStorageMb(Number(e.target.value))} />
+                </div>
+                <div>
+                  <Label htmlFor="ep-ai">AI Calls / mo</Label>
+                  <Input id="ep-ai" type="number" min={0} value={aiLimit} onChange={(e) => setAiLimit(Number(e.target.value))} />
+                </div>
+                <div>
+                  <Label htmlFor="ep-grace">Grace Days</Label>
+                  <Input id="ep-grace" type="number" min={0} value={graceDays} onChange={(e) => setGraceDays(Number(e.target.value))} />
+                </div>
+              </div>
+
+              <div className="space-y-2 border-t border-line pt-3">
+                <p className="font-semibold text-ink">Feature Entitlements</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {(
+                    [
+                      ['aiExplanations', 'AI Report Explanations'],
+                      ['coachManagement', 'Coach Network Management'],
+                      ['communityTools', 'Community & Challenges'],
+                      ['customBranding', 'Custom Club Branding'],
+                      ['businessAnalytics', 'Business Margin Analytics'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label key={key} className="flex cursor-pointer items-center gap-2 rounded border border-line bg-canvas px-3 py-2">
+                      <input
+                        type="checkbox"
+                        checked={entState[key]}
+                        onChange={(e) => setEntState((prev) => ({ ...prev, [key]: e.target.checked }))}
+                        className="accent-brand-primary"
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button variant="outline" onClick={() => setEditingPlan(null)}>
+                  Cancel
+                </Button>
+                <Button onClick={() => updatePlanMutation.mutate()} disabled={updatePlanMutation.isPending}>
+                  Save Plan
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      ) : null}
     </div>
   );
 }
 
 export function SuperAdminPlatformPage() {
+  const { session } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [title, setTitle] = React.useState('');
@@ -303,6 +448,12 @@ export function SuperAdminPlatformPage() {
   const announcementsQuery = useQuery({
     queryKey: ['sa-announcements'],
     queryFn: () => p4Service.listAnnouncements(),
+  });
+
+  const ticketsQuery = useQuery({
+    queryKey: ['sa-support-tickets'],
+    queryFn: () => p0Service.getSupportTickets(null, session!.user.id, 'super_admin'),
+    enabled: session?.activeRole === 'super_admin',
   });
 
   const publishMutation = useMutation({
@@ -315,11 +466,20 @@ export function SuperAdminPlatformPage() {
     },
   });
 
+  const updateTicketMutation = useMutation({
+    mutationFn: ({ ticketId, status }: { ticketId: string; status: 'in_progress' | 'resolved' | 'closed' }) =>
+      p0Service.updateSupportTicketStatus('super_admin', ticketId, status),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['sa-support-tickets'] });
+      toast({ title: 'Ticket status updated', variant: 'success' });
+    },
+  });
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Platform Announcements &amp; Operations</h1>
-        <p className="text-sm text-ink-muted">Publish platform-wide notices and monitor free-tier operational guardrails.</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">Platform Announcements &amp; Support Operations</h1>
+        <p className="text-sm text-ink-muted">Publish platform-wide notices and triage club/member support tickets.</p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -367,6 +527,45 @@ export function SuperAdminPlatformPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <LifeBuoy className="h-4 w-4 text-brand-primary" />
+            Platform Support &amp; Grievance Queue
+          </CardTitle>
+          <CardDescription>Does not expose private body composition records or club margins.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2.5 text-xs">
+          {(ticketsQuery.data ?? []).length === 0 ? (
+            <p className="text-ink-muted">No support tickets logged yet.</p>
+          ) : (
+            (ticketsQuery.data ?? []).map((t) => (
+              <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-canvas p-3">
+                <div>
+                  <p className="font-semibold text-ink">{t.subject}</p>
+                  <p className="text-ink-muted">
+                    {t.category.replace('_', ' ')} • Priority: {t.priority} • {formatShortDate(t.createdAt)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant={t.status === 'resolved' || t.status === 'closed' ? 'success' : 'info'}>{t.status}</Badge>
+                  {t.status !== 'resolved' && t.status !== 'closed' ? (
+                    <>
+                      <Button size="sm" variant="outline" onClick={() => updateTicketMutation.mutate({ ticketId: t.id, status: 'in_progress' })}>
+                        In Progress
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => updateTicketMutation.mutate({ ticketId: t.id, status: 'resolved' })}>
+                        Resolve
+                      </Button>
+                    </>
+                  ) : null}
+                </div>
+              </div>
+            ))
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
