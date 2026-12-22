@@ -1,6 +1,6 @@
 # SVH 360 — V2 Master Plan (`P4.5` – `P13`)
 
-**Status**: Authorized V2 Development Specification (started 2026-12-22 from baseline commit `1c70e33`)  
+**Status**: Authorized V2 Development Specification (started 2026-12-22 from baseline commit `d1b8649`)  
 **Repository**: `https://github.com/SWARANGUNDA/nutriclub.git` (`main`)  
 **Permanent Companion Docs**: `AGENTS.md`, `docs/V2_FEATURE_AUDIT.md`, `docs/V2_PROGRESS.md`, `docs/V2_TEST_REPORT.md`, `docs/V2_DATABASE_CHANGES.md`
 
@@ -31,7 +31,7 @@
   8. Safely split large service files (`src/services/p1/p1Service.ts`) into modular domain files re-exported through a backward-compatible `p1Service` facade.
   9. Verify strict demo vs production mode separation (`isDemoModeEnabled()`, banner, build safety).
   10. Update `docs/DEPLOYMENT_GUIDE.md` through migration `0007` and subsequent V2 migrations.
-- **Dependencies**: Baseline `1c70e33`, Docker `postgres:15-alpine`, Playwright.
+- **Dependencies**: Baseline `d1b8649`, Docker `postgres:15-alpine`, Playwright.
 - **Acceptance Criteria**: CI workflow committed, E2E executed (or blocker logged honestly), `p1Service` modularized with zero broken imports, offline banner active, encrypted backup/restore verified locally, deployment guide current.
 
 ---

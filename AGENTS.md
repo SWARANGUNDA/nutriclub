@@ -24,7 +24,7 @@
    - Never diagnose, prescribe, recommend stopping medication, claim supplements cure disease, or guarantee weight loss.
    - Do not send identifiable customer health data to unapproved external AI APIs. Gemini free-tier is restricted to synthetic development data unless appropriate production privacy terms are verified.
 8. **Scope Discipline (Authorized V2: P0–P4 Baseline + P4.5–P13)**:
-   - Baseline P0–P4 is complete through commit `1c70e33` and must be preserved.
+   - Baseline P0–P4 is complete through commit `d1b8649` and must be preserved.
    - Authorized V2 phases: **P4.5** (Stabilization), **P5** (SVH SmartServe), **P6** (Digital Wellness Passport), **P7** (Inventory & Financial Intelligence), **P8** (SVH Intelligence), **P9** (Customer Engagement), **P10** (Communication & Marketing), **P11** (Premium UI/UX Redesign), **P12** (Commercial SaaS Expansion incl. white-label branding & multi-branch), and **P13** (Advanced Integrations with honest adapter labeling).
    - Default configurable plans: Trial `₹1,000` / 4 days / Day 1 & Day 4 analysis; Monthly `₹6,500` / 30 shakes / 30 Afresh / weekly analysis; Currency `INR`, Timezone `Asia/Kolkata`, Languages `en`/`te`/`hi`, Initial budget `₹0`.
    - Deferred out-of-scope items unless separately authorized: virtual clubs, consultation marketplaces, corporate wellness, paid academies, native mobile apps.
