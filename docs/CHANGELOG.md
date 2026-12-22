@@ -1,5 +1,17 @@
 # SVH 360 — Changelog
 
+## [2.0.0-p5] — V2 Docs, P4.5 Stabilization & P5 SVH SmartServe (2026-12-22)
+### Added
+- **V2 Documentation Suite**: `docs/V2_MASTER_PLAN.md`, `docs/V2_FEATURE_AUDIT.md`, `docs/V2_PROGRESS.md`, `docs/V2_TEST_REPORT.md`, `docs/V2_DATABASE_CHANGES.md`; updated `AGENTS.md` for V2 (`P4.5`–`P13`).
+- **P4.5 Stabilization**: `.github/workflows/ci.yml` (security scan, lint, typecheck, unit tests, build, Postgres 15 RLS & OpenSSL AES-256 backup/restore), `NetworkStatusBanner.tsx`, updated `docs/DEPLOYMENT_GUIDE.md` through `0008+`, modularized `p1Service.ts` into `p1Shared`/`p1Customers`/`p1Memberships`/`p1Reports`/`p1Inventory`/`p1Financials` + thin facade.
+- **P5 SVH SmartServe**: `0008_p5_smartserve.sql`, `src/types/p5.ts`, `src/schemas/p5.ts`, `src/services/p5/{p5SyntheticData,p5Service}.ts`, `DigitalWalletCard.tsx`, `SmartServePage.tsx` (Digital Wallet & Dues, live Token & Prep Queue with deferred exactly-once balance deduction, Self-Service Kiosk & Offline Sync conflict queue, Configurable Flavours), and 16-card live **Daily Admin Action Centre** in `ClubAdminDashboard.tsx`.
+- **Tests**: `supabase/tests/03_p5_smartserve_and_concurrency.sql` (7/7), `tests/unit/p5SmartServe.test.ts` (5/5 → 39/39 total), and Playwright Chromium **18/18** passing across Desktop Chrome, Tablet 768×1024, and Mobile Pixel 5.
+
+### Fixed
+- Scoped `body_reports_select_scoped` and `ai_assessments_scoped` RLS policies `TO authenticated` in `0008` (preventing `anon` from triggering `permission denied for function has_active_consent`).
+- Fixed `768px` tablet header overflow in `AppShell.tsx` by moving desktop pill nav breakpoint to `lg:flex`/`lg:hidden`.
+- Made `p5Service.listWallets` return shallow copies so callers never hold mutable store references.
+
 ## [1.6.1] — Local PostgreSQL 15 Verification & Expanded E2E Matrix (2026-12-22)
 ### Added & Verified
 - Added `supabase/tests/02_behavioral_rls_and_rpcs.sql` and executed all migrations `0001`–`0007`, idempotent double-seeding (`supabase/seed.sql`), `01_rls_tenant_isolation.sql`, all 10 behavioral multi-tenant RLS/consent/composite-FK/storage/RPC checks, and a `pg_dump` → `psql` restore roundtrip on local Docker PostgreSQL 15 (`postgres:15-alpine`).

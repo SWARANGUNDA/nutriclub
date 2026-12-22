@@ -23,9 +23,11 @@
    - Never save unconfirmed Tesseract.js OCR values as verified body composition measurements.
    - Never diagnose, prescribe, recommend stopping medication, claim supplements cure disease, or guarantee weight loss.
    - Do not send identifiable customer health data to unapproved external AI APIs. Gemini free-tier is restricted to synthetic development data unless appropriate production privacy terms are verified.
-8. **Scope Discipline (P0–P4 Only)**:
-   - Implement P0 (Foundation & Compliance), P1 (Core Club Ops), P2 (AI Wellness), P3 (Growth & Community), and P4 (SaaS Monetisation).
-   - **P5 is strictly OUT OF SCOPE** (virtual clubs, consultation marketplaces, corporate wellness, paid academies, white-label licensing, native mobile apps).
+8. **Scope Discipline (Authorized V2: P0–P4 Baseline + P4.5–P13)**:
+   - Baseline P0–P4 is complete through commit `1c70e33` and must be preserved.
+   - Authorized V2 phases: **P4.5** (Stabilization), **P5** (SVH SmartServe), **P6** (Digital Wellness Passport), **P7** (Inventory & Financial Intelligence), **P8** (SVH Intelligence), **P9** (Customer Engagement), **P10** (Communication & Marketing), **P11** (Premium UI/UX Redesign), **P12** (Commercial SaaS Expansion incl. white-label branding & multi-branch), and **P13** (Advanced Integrations with honest adapter labeling).
+   - Default configurable plans: Trial `₹1,000` / 4 days / Day 1 & Day 4 analysis; Monthly `₹6,500` / 30 shakes / 30 Afresh / weekly analysis; Currency `INR`, Timezone `Asia/Kolkata`, Languages `en`/`te`/`hi`, Initial budget `₹0`.
+   - Deferred out-of-scope items unless separately authorized: virtual clubs, consultation marketplaces, corporate wellness, paid academies, native mobile apps.
 9. **No Fake Functionality**:
    - Do not implement non-functional buttons or silently replace real implementations with mocks.
    - Preserve all existing working functionality during subsequent stages.
@@ -39,9 +41,13 @@
   - Coach: `Dashboard | My Network | AI Wellness | Products | Result Stories` (+ Notification + Profile dropdown)
   - Club Admin: `Dashboard | Management | Business | Community` (+ Notification + Profile dropdown)
   - Super Admin: `Overview | Clubs | Billing | Platform` (+ Notification + Profile dropdown)
-- **Strict Customer Dashboard Rule**: Only 3 primary functional sections (**Progress tracking**, **Attendance tracking**, **Body analysis report history**) plus the **Amazon-style promotional carousel** near the top for offers & challenges. Never add separate primary nav items for attendance, reports, offers, challenges, memberships, payments, or settings.
+- **Strict Customer Dashboard & Navigation Rule (Updated for V2 / P11)**:
+  - V2 target Customer primary navigation has **exactly 3 primary items**: `Progress | Reports | Attendance` (with AI Wellness, Products, Stories, Wallet, Habits, Challenges, Offers, Payments, and Settings accessible via contextual cards, modals, floating actions, and profile dropdown). During transition prior to P11 completion, preserve existing working routes cleanly.
+  - Keep the Amazon-style promotional carousel near the top of the Customer view for offers & challenges.
 
 ## 4. Development & Verification Discipline
-- Work stage by stage (`Stage 0` → `Stage 6`).
-- After every stage: run lint, TypeScript typecheck, unit/integration tests, production build, verify UI/responsiveness, update `docs/PROGRESS.md` & `docs/CHANGELOG.md`, and push to `origin main`.
+- Work stage by stage (`Stage 0` → `Stage 6`, and V2 `P4.5` → `P13`).
+- Authoritative V2 reference documents: `docs/V2_MASTER_PLAN.md`, `docs/V2_FEATURE_AUDIT.md`, `docs/V2_PROGRESS.md`, `docs/V2_TEST_REPORT.md`, and `docs/V2_DATABASE_CHANGES.md`.
+- Existing migrations `0001`–`0007` are immutable; all V2 schema changes use incremental migrations (`0008_*.sql` onward).
+- After every phase/milestone: run lint, TypeScript typecheck, unit/integration tests, SQL verification when DB changes occur, production build, update `docs/V2_PROGRESS.md`, `docs/V2_TEST_REPORT.md`, `docs/PROGRESS.md` & `docs/CHANGELOG.md`, and push to `origin main`.
 - Document unresolved business decisions in `docs/OPEN_DECISIONS.md` rather than inventing final policies.

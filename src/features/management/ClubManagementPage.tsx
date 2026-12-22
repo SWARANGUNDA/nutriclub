@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useSearchParams } from 'react-router-dom';
 import * as Tabs from '@radix-ui/react-tabs';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -29,6 +30,8 @@ export function ClubManagementPage() {
   const { session } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const activeTabParam = searchParams.get('tab') || 'customers';
   const [search, setSearch] = React.useState('');
   const [reviseTarget, setReviseTarget] = React.useState<BodyReport | null>(null);
   const [historyTarget, setHistoryTarget] = React.useState<BodyReport | null>(null);
@@ -353,7 +356,7 @@ export function ClubManagementPage() {
         </p>
       </div>
 
-      <Tabs.Root defaultValue="customers" className="space-y-4">
+      <Tabs.Root defaultValue={activeTabParam} key={activeTabParam} className="space-y-4">
         <Tabs.List className="flex flex-wrap gap-1.5 border-b border-line pb-2">
           {[
             { value: 'customers', label: 'Customers & Coaches' },

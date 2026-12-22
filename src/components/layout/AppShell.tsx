@@ -33,6 +33,7 @@ import { isDemoModeEnabled } from '@/lib/supabase';
 import { cn, formatShortDate } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { NetworkStatusBanner } from '@/components/shared/NetworkStatusBanner';
 import type { AppLanguage, AppRole } from '@/types/domain';
 
 interface NavItem {
@@ -111,6 +112,7 @@ export function AppShell({ mode }: { mode: 'public' | 'authenticated' }) {
 
   return (
     <div className="min-h-screen text-ink">
+      <NetworkStatusBanner />
       {isDemoModeEnabled() ? (
         <div className="border-b border-[#CBE2D6] bg-[#E8F5EE] px-4 py-1 text-center text-[11px] font-medium text-brand-primary">
           {t('auth.demoBanner')}
@@ -137,13 +139,13 @@ export function AppShell({ mode }: { mode: 'public' | 'authenticated' }) {
               </span>
               <span className="flex flex-col leading-tight">
                 <span className="text-base font-bold tracking-tight text-ink">{t('brand.name')}</span>
-                <span className="hidden text-[11px] font-medium text-ink-muted sm:inline">
+                <span className="hidden text-[11px] font-medium text-ink-muted xl:inline">
                   {activeClub ? activeClub.clubName : 'SVH Nutrition Centre'}
                 </span>
               </span>
             </Link>
 
-            <nav aria-label="Primary navigation" className="hidden items-center gap-1.5 md:flex">
+            <nav aria-label="Primary navigation" className="hidden items-center gap-1.5 lg:flex">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -410,7 +412,7 @@ export function AppShell({ mode }: { mode: 'public' | 'authenticated' }) {
               type="button"
               aria-label="Toggle mobile menu"
               onClick={() => setMobileOpen((o) => !o)}
-              className="rounded-lg p-2 text-ink-muted hover:bg-canvas md:hidden"
+              className="rounded-lg p-2 text-ink-muted hover:bg-canvas lg:hidden"
             >
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -418,7 +420,7 @@ export function AppShell({ mode }: { mode: 'public' | 'authenticated' }) {
         </div>
 
         {mobileOpen ? (
-          <div className="border-t border-line bg-surface px-4 py-3 md:hidden">
+          <div className="border-t border-line bg-surface px-4 py-3 lg:hidden">
             <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
               {navItems.map((item) => {
                 const Icon = item.icon;

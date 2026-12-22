@@ -290,6 +290,12 @@ export function CustomerDashboard({
         </div>
         {myCustomer && activeMembership ? (
           <div className="flex flex-wrap gap-2">
+            <Button size="lg" variant="outline" className="rounded-xl" asChild>
+              <Link to="/app/smartserve?tab=wallet">
+                <QrCode className="h-4 w-4" />
+                Wallet &amp; Order Token
+              </Link>
+            </Button>
             <Button
               size="lg"
               variant="outline"
@@ -297,7 +303,7 @@ export function CustomerDashboard({
               onClick={() => setShowQrPass(true)}
             >
               <QrCode className="h-4 w-4" />
-              My Check-In QR Pass
+              My QR Pass
             </Button>
             <Button
               size="lg"

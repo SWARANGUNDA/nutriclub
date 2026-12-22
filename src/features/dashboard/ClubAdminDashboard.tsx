@@ -1,11 +1,28 @@
 import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Building2, CalendarCheck2, ShieldCheck, Users } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  CalendarCheck2,
+  CalendarClock,
+  ClipboardList,
+  Clock,
+  CreditCard,
+  IndianRupee,
+  PackageX,
+  RefreshCw,
+  ShieldCheck,
+  Ticket,
+  UserCheck,
+  Users,
+  UserX,
+  Wallet,
+} from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
-import { p1Service } from '@/services/p1/p1Service';
 import { p4Service } from '@/services/p4/p4Service';
-import { formatShortDate } from '@/lib/utils';
+import { p5Service } from '@/services/p5/p5Service';
+import { formatPaiseToInr, formatShortDate } from '@/lib/utils';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -19,6 +36,12 @@ export function ClubAdminDashboard() {
   const queryClient = useQueryClient();
   const [upiRef, setUpiRef] = React.useState('');
   const clubId = session?.activeClubId ?? '';
+
+  const actionQuery = useQuery({
+    queryKey: ['p5-action-centre', clubId],
+    queryFn: () => p5Service.getDailyActionCentre(clubId, 'club_admin'),
+    enabled: Boolean(clubId),
+  });
 
   const subQuery = useQuery({
     queryKey: ['club-own-subscription', clubId],
@@ -50,101 +73,69 @@ export function ClubAdminDashboard() {
     },
   });
 
-  const customersQuery = useQuery({
-    queryKey: ['admin-customers', clubId],
-    queryFn: () => p1Service.listCustomers(clubId, session!.user.id, 'club_admin'),
-    enabled: Boolean(clubId),
-  });
-
-  const attendanceQuery = useQuery({
-    queryKey: ['admin-attendance', clubId],
-    queryFn: () => p1Service.listAttendance(clubId, session!.user.id, 'club_admin'),
-    enabled: Boolean(clubId),
-  });
-
-  const batchesQuery = useQuery({
-    queryKey: ['admin-batches', clubId],
-    queryFn: () => p1Service.listInventoryBatches(clubId, 'club_admin'),
-    enabled: Boolean(clubId),
-  });
-
-  const salesQuery = useQuery({
-    queryKey: ['admin-sales', clubId],
-    queryFn: () => p1Service.listSales(clubId, session!.user.id, 'club_admin'),
-    enabled: Boolean(clubId),
-  });
-
   if (!session) return null;
+  const s = actionQuery.data;
 
-  const lowStockCount = (batchesQuery.data ?? []).filter(
-    (b) => b.quantityOnHand <= b.lowStockThreshold,
-  ).length;
-  const pendingUpiCount = (salesQuery.data ?? []).filter(
-    (s) => s.verificationStatus === 'pending',
-  ).length;
+  const actionCards = [
+    { label: "Today's Attendance", value: s?.todaysAttendance ?? 0, to: '/admin/smartserve?tab=kiosk', icon: CalendarCheck2, bg: 'bg-[#EEF9F3] border-[#D4EDE0]', tint: 'text-[#157F49]' },
+    { label: 'Pending Attendance', value: s?.pendingAttendance ?? 0, to: '/admin/management?tab=attendance', icon: Clock, bg: 'bg-[#FFF4EB] border-[#FDE1CA]', tint: 'text-[#D95D14]' },
+    { label: 'Active Memberships', value: s?.activeMemberships ?? 0, to: '/admin/smartserve?tab=wallet', icon: Users, bg: 'bg-[#F4F1FE] border-[#E3DBFA]', tint: 'text-[#6D28D9]' },
+    { label: 'Trial Customers', value: s?.trialCustomers ?? 0, to: '/admin/management?tab=customers', icon: UserCheck, bg: 'bg-[#EFF6FF] border-[#D5E7FE]', tint: 'text-[#0369A1]' },
+    { label: 'Trials Ending Today', value: s?.trialsEndingToday ?? 0, to: '/admin/management?tab=memberships', icon: CalendarClock, bg: 'bg-[#FEFCE8] border-[#FDEEA3]', tint: 'text-[#A16207]' },
+    { label: 'Renewals Due (7d)', value: s?.renewalsDue ?? 0, to: '/admin/smartserve?tab=wallet', icon: RefreshCw, bg: 'bg-[#FFF4EB] border-[#FDE1CA]', tint: 'text-[#D95D14]' },
+    { label: 'Body Analyses Due', value: s?.bodyAnalysesDue ?? 0, to: '/admin/management?tab=reports', icon: Activity, bg: 'bg-[#F0FDF9] border-[#CCF3E7]', tint: 'text-[#0F766E]' },
+    { label: 'Pending Payments', value: s?.pendingPayments ?? 0, to: '/admin/business', icon: CreditCard, bg: 'bg-[#FFF5F5] border-[#FBDADA]', tint: 'text-[#BE123C]' },
+    { label: 'Pending Prep Orders', value: s?.pendingPrepOrders ?? 0, to: '/admin/smartserve?tab=queue', icon: Ticket, bg: 'bg-[#EEF9F3] border-[#D4EDE0]', tint: 'text-[#157F49]' },
+    { label: 'Low-Stock Products', value: s?.lowStockProducts ?? 0, to: '/admin/management?tab=inventory', icon: AlertTriangle, bg: 'bg-[#FFF5F5] border-[#FBDADA]', tint: 'text-[#BE123C]' },
+    { label: 'Expiring Products', value: s?.expiringProducts ?? 0, to: '/admin/management?tab=inventory', icon: PackageX, bg: 'bg-[#FEFCE8] border-[#FDEEA3]', tint: 'text-[#A16207]' },
+    { label: 'Inactive Customers', value: s?.inactiveCustomers ?? 0, to: '/admin/management?tab=customers', icon: UserX, bg: 'bg-[#F3F4F6] border-[#E2E6EC]', tint: 'text-[#374151]' },
+    { label: 'Follow-Ups Due', value: s?.followUpsDue ?? 0, to: '/admin/community', icon: ClipboardList, bg: 'bg-[#F4F1FE] border-[#E3DBFA]', tint: 'text-[#6D28D9]' },
+    { label: "Today's Collections", value: formatPaiseToInr(s?.todaysCollectionsPaise ?? 0), to: '/admin/business', icon: IndianRupee, bg: 'bg-[#EEF9F3] border-[#D4EDE0]', tint: 'text-[#157F49]' },
+    { label: "Today's Expenses", value: formatPaiseToInr(s?.todaysExpensesPaise ?? 0), to: '/admin/business', icon: IndianRupee, bg: 'bg-[#FFF4EB] border-[#FDE1CA]', tint: 'text-[#D95D14]' },
+    { label: 'Outstanding Dues', value: formatPaiseToInr(s?.outstandingDuesPaise ?? 0), to: '/admin/smartserve?tab=wallet', icon: Wallet, bg: 'bg-[#EFF6FF] border-[#D5E7FE]', tint: 'text-[#0369A1]' },
+  ];
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">Club Admin Dashboard</h1>
-          <p className="text-sm text-ink-muted">Live operations, inventory alerts, and compliance overview.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">Daily Admin Action Centre</h1>
+          <p className="text-sm text-ink-muted">Live operations powered by database records — tap any card to open its screen.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" asChild>
+            <Link to="/admin/smartserve?tab=queue">
+              <Ticket className="h-4 w-4" />
+              SmartServe Queue
+            </Link>
+          </Button>
           <Button variant="outline" size="sm" asChild>
             <Link to="/admin/management">Manage Club</Link>
           </Button>
-          <Button size="sm" asChild>
+          <Button variant="outline" size="sm" asChild>
             <Link to="/admin/business">Business Ledger</Link>
           </Button>
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-[#D4EDE0] bg-[#EEF9F3]">
-          <CardHeader>
-            <CardDescription className="flex items-center gap-2 text-ink">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#D7F2E2] text-[#157F49]">
-                <Users className="h-4 w-4" />
-              </span>
-              Active / Trial Customers
-            </CardDescription>
-            <CardTitle className="tabular-nums text-2xl">{customersQuery.data?.length ?? 0}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card className="border-[#E3DBFA] bg-[#F4F1FE]">
-          <CardHeader>
-            <CardDescription className="flex items-center gap-2 text-ink">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E6DCFB] text-[#6D28D9]">
-                <CalendarCheck2 className="h-4 w-4" />
-              </span>
-              Logged Attendance Visits
-            </CardDescription>
-            <CardTitle className="tabular-nums text-2xl">{attendanceQuery.data?.length ?? 0}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card className="border-[#FDE1CA] bg-[#FFF4EB]">
-          <CardHeader>
-            <CardDescription className="flex items-center gap-2 text-ink">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FDE6D0] text-[#D95D14]">
-                <AlertTriangle className="h-4 w-4" />
-              </span>
-              Low-Stock Batches
-            </CardDescription>
-            <CardTitle className="tabular-nums text-2xl">{lowStockCount}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card className="border-[#D5E7FE] bg-[#EFF6FF]">
-          <CardHeader>
-            <CardDescription className="flex items-center gap-2 text-ink">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#D9ECFF] text-[#0369A1]">
-                <Building2 className="h-4 w-4" />
-              </span>
-              Pending UPI Verifications
-            </CardDescription>
-            <CardTitle className="tabular-nums text-2xl">{pendingUpiCount}</CardTitle>
-          </CardHeader>
-        </Card>
+      {/* 16 Interactive Action Centre Cards */}
+      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        {actionCards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <Link key={card.label} to={card.to} className="group focus-visible:outline-none">
+              <Card className={`h-full transition-all group-hover:-translate-y-0.5 group-hover:shadow-elevated ${card.bg}`}>
+                <CardHeader className="pb-3">
+                  <CardDescription className="flex items-center justify-between text-xs font-medium text-ink">
+                    <span>{card.label}</span>
+                    <Icon className={`h-4 w-4 ${card.tint}`} />
+                  </CardDescription>
+                  <CardTitle className="tabular-nums text-2xl text-ink">{card.value}</CardTitle>
+                </CardHeader>
+              </Card>
+            </Link>
+          );
+        })}
       </div>
 
       <Card>
@@ -185,7 +176,7 @@ export function ClubAdminDashboard() {
         <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5">
           <div className="flex items-center gap-2 text-sm text-ink">
             <ShieldCheck className="h-4 w-4 text-brand-secondary" />
-            All club financial margins, customer reports, and inventory batches are tenant-isolated by PostgreSQL RLS.
+            All club financial margins, customer reports, and SmartServe queues are tenant-isolated by PostgreSQL RLS.
           </div>
           <Badge variant="success">Tenant Active</Badge>
         </CardContent>
