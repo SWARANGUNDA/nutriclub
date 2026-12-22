@@ -28,6 +28,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/FormControls';
 import { AdminComplianceConsole } from '@/features/compliance/CompliancePages';
+import { SvhIntelligenceCard } from '@/features/intelligence/SvhIntelligenceCard';
 import { useToast } from '@/components/shared/ToastProvider';
 
 export function ClubAdminDashboard() {
@@ -110,6 +111,15 @@ export function ClubAdminDashboard() {
             </Link>
           </Button>
           <Button variant="outline" size="sm" asChild>
+            <Link to="/admin/inventory-finance">Inventory &amp; BI</Link>
+          </Button>
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/admin/engagement">Engagement</Link>
+          </Button>
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/admin/marketing">Marketing</Link>
+          </Button>
+          <Button variant="outline" size="sm" asChild>
             <Link to="/admin/management">Manage Club</Link>
           </Button>
           <Button variant="outline" size="sm" asChild>
@@ -137,6 +147,8 @@ export function ClubAdminDashboard() {
           );
         })}
       </div>
+
+      <SvhIntelligenceCard />
 
       <Card>
         <CardHeader>

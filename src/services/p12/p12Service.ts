@@ -1,0 +1,164 @@
+import { CLUB_A_ID } from '@/services/p0/syntheticStore';
+import type { AppLanguage } from '@/types/domain';
+
+export interface ClubThemeConfig {
+  clubId: string;
+  brandDisplayName: string;
+  primaryHex: string;
+  secondaryHex: string;
+  customUpiId: string;
+  reportFooterNote: string;
+}
+
+export interface ClubBranch {
+  id: string;
+  clubId: string;
+  branchName: string;
+  city: string;
+  address: string;
+  activeMembersCount: number;
+  inventoryUnitsCount: number;
+  isPrimary: boolean;
+}
+
+export interface SaasInvoice {
+  id: string;
+  clubId: string;
+  invoiceNumber: string;
+  planName: string;
+  subtotalPaise: number;
+  gstRateBps: number;
+  gstPaise: number;
+  totalPaise: number;
+  status: 'issued' | 'paid' | 'overdue' | 'void';
+  issuedOn: string;
+  dueOn: string;
+}
+
+export interface FeatureFlagEntry {
+  flagKey: string;
+  description: string;
+  enabled: boolean;
+}
+
+export interface CustomReportTemplate {
+  id: string;
+  clubId: string;
+  templateName: string;
+  includeBmi: boolean;
+  includeVisceralFat: boolean;
+  includeBodyAge: boolean;
+  defaultLanguage: AppLanguage;
+}
+
+export interface P12SyntheticStore {
+  themes: ClubThemeConfig[];
+  branches: ClubBranch[];
+  invoices: SaasInvoice[];
+  flags: FeatureFlagEntry[];
+  reportTemplates: CustomReportTemplate[];
+}
+
+function createInitialP12Store(): P12SyntheticStore {
+  return {
+    themes: [
+      {
+        clubId: CLUB_A_ID,
+        brandDisplayName: 'SVH Nutrition Centre',
+        primaryHex: '#153F32',
+        secondaryHex: '#29966C',
+        customUpiId: 'svhnutrition@upi-demo',
+        reportFooterNote: 'Wellness tracking only — not medical advice.',
+      },
+    ],
+    branches: [
+      { id: 'br-1', clubId: CLUB_A_ID, branchName: 'Madhapur Main Branch', city: 'Hyderabad', address: 'Plot 12, Madhapur', activeMembersCount: 42, inventoryUnitsCount: 84, isPrimary: true },
+      { id: 'br-2', clubId: CLUB_A_ID, branchName: 'Kukatpally Morning Hub', city: 'Hyderabad', address: 'Road 4, KPHB', activeMembersCount: 24, inventoryUnitsCount: 39, isPrimary: false },
+    ],
+    invoices: [
+      { id: 'inv-1', clubId: CLUB_A_ID, invoiceNumber: 'SVH-SAAS-2026-001', planName: 'SVH 360 Pro (Demo)', subtotalPaise: 99900, gstRateBps: 0, gstPaise: 0, totalPaise: 99900, status: 'paid', issuedOn: '2026-12-01', dueOn: '2026-12-08' },
+    ],
+    flags: [
+      { flagKey: 'smartserve_kiosk', description: 'Enable self-service QR check-in kiosk mode', enabled: true },
+      { flagKey: 'wellness_passport_pdf', description: 'Enable multilingual printable PDF Wellness Passport', enabled: true },
+      { flagKey: 'food_plate_tfjs', description: 'Enable local browser TF.js MobileNet food scanner', enabled: true },
+      { flagKey: 'bluetooth_scale_adapter', description: 'Enable experimental Web Bluetooth smart-scale adapter UI', enabled: false },
+    ],
+    reportTemplates: [
+      { id: 'rt-1', clubId: CLUB_A_ID, templateName: 'Standard Weekly Summary', includeBmi: true, includeVisceralFat: true, includeBodyAge: true, defaultLanguage: 'en' },
+      { id: 'rt-2', clubId: CLUB_A_ID, templateName: 'Telugu Member Friendly Card', includeBmi: true, includeVisceralFat: true, includeBodyAge: false, defaultLanguage: 'te' },
+    ],
+  };
+}
+
+let p12Store = createInitialP12Store();
+export function resetP12Store(): void {
+  p12Store = createInitialP12Store();
+}
+
+/** Integer-paise invoice calculation with configurable GST basis points (zero floating-point money!). */
+export function computeInvoiceTotals(subtotalPaise: number, gstRateBps: number): { subtotalPaise: number; gstPaise: number; totalPaise: number } {
+  const cleanSub = Math.max(0, Math.trunc(subtotalPaise));
+  const cleanBps = Math.min(2800, Math.max(0, Math.trunc(gstRateBps)));
+  const gstPaise = Math.round((cleanSub * cleanBps) / 10000);
+  return { subtotalPaise: cleanSub, gstPaise, totalPaise: cleanSub + gstPaise };
+}
+
+export const p12Service = {
+  async getTheme(clubId: string): Promise<ClubThemeConfig> {
+    const t = p12Store.themes.find((x) => x.clubId === clubId);
+    return t ? { ...t } : { clubId, brandDisplayName: 'SVH Nutrition Centre', primaryHex: '#153F32', secondaryHex: '#29966C', customUpiId: '', reportFooterNote: 'Wellness tracking only.' };
+  },
+  async saveTheme(config: ClubThemeConfig): Promise<ClubThemeConfig> {
+    if (!/^#[0-9A-Fa-f]{6}$/.test(config.primaryHex) || !/^#[0-9A-Fa-f]{6}$/.test(config.secondaryHex)) {
+      throw new Error('Brand colours must be valid 6-digit hex values.');
+    }
+    const idx = p12Store.themes.findIndex((x) => x.clubId === config.clubId);
+    if (idx >= 0) p12Store.themes[idx] = { ...config };
+    else p12Store.themes.push({ ...config });
+    return { ...config };
+  },
+  async listBranches(clubId: string): Promise<ClubBranch[]> {
+    return p12Store.branches.filter((b) => b.clubId === clubId).map((b) => ({ ...b }));
+  },
+  async addBranch(clubId: string, input: { branchName: string; city: string; address: string }): Promise<ClubBranch> {
+    if (!input.branchName.trim() || !input.city.trim()) throw new Error('Branch name and city are required.');
+    const br: ClubBranch = {
+      id: `br-${crypto.randomUUID().slice(0, 8)}`,
+      clubId,
+      branchName: input.branchName.trim(),
+      city: input.city.trim(),
+      address: input.address.trim(),
+      activeMembersCount: 0,
+      inventoryUnitsCount: 0,
+      isPrimary: false,
+    };
+    p12Store.branches.push(br);
+    return { ...br };
+  },
+  async listInvoices(clubId: string): Promise<SaasInvoice[]> {
+    return p12Store.invoices.filter((i) => i.clubId === clubId).map((i) => ({ ...i }));
+  },
+  async listFeatureFlags(): Promise<FeatureFlagEntry[]> {
+    return p12Store.flags.map((f) => ({ ...f }));
+  },
+  async toggleFeatureFlag(flagKey: string): Promise<FeatureFlagEntry> {
+    const f = p12Store.flags.find((x) => x.flagKey === flagKey);
+    if (!f) throw new Error('Feature flag not found.');
+    f.enabled = !f.enabled;
+    return { ...f };
+  },
+  async listReportTemplates(clubId: string): Promise<CustomReportTemplate[]> {
+    return p12Store.reportTemplates.filter((r) => r.clubId === clubId).map((r) => ({ ...r }));
+  },
+  parseBulkImportPreview(csvText: string): { validCount: number; errors: string[]; preview: string[][] } {
+    const lines = csvText.trim().split(/\r?\n/).filter(Boolean);
+    if (lines.length < 2) return { validCount: 0, errors: ['Provide header row + at least one data row.'], preview: [] };
+    const rows = lines.slice(1).map((line) => line.split(',').map((c) => c.trim()));
+    const errors: string[] = [];
+    rows.forEach((r, idx) => {
+      if (!r[0]) errors.push(`Row ${idx + 2}: missing required identifier/name.`);
+    });
+    return { validCount: rows.length - errors.length, errors, preview: rows.slice(0, 5) };
+  },
+};

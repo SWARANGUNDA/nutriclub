@@ -52,8 +52,9 @@ test.describe('SVH 360 Multi-Tenant E2E, Role Boundaries & Responsive Suite', ()
     await page.goto('/login');
     await page.getByRole('button', { name: /Rohit Verma/i }).click();
     await expect(page.getByText(/Welcome, Rohit Verma/i)).toBeVisible();
-    // Hindi label "उत्पाद" for Products nav link
-    await clickNavLink(page, /Products|उत्पाद|ఉత్పత్తులు/i);
+    // V2 P11: Products lives inside Quick Member Actions FAB (keeping primary nav strictly 3 items)
+    await page.getByRole('button', { name: /Quick member actions/i }).click();
+    await page.getByRole('link', { name: /Products Catalog/i }).click();
     await expect(page.getByText(/Formula 1 Nutritional Shake Mix/i)).toBeVisible();
     await expect(page.getByText(/Personalised Protein Powder/i)).toHaveCount(0);
   });

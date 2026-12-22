@@ -2,7 +2,7 @@
 
 **Repository**: `https://github.com/SWARANGUNDA/nutriclub.git`  
 **Last Updated**: 2026-12-22  
-**Current Stage**: Stage 6 Complete — Full P0–P4 Hardening, Supabase Wiring & UI Audit Done Locally
+**Current Stage**: Baseline P0–P4 & V2 Phases P4.5–P13 Complete & Verified Locally (See `docs/V2_PROGRESS.md` & `docs/V2_TEST_REPORT.md`)
 
 ## Stage Checklist
 - [x] **Stage 0 — Planning & Documentation** (`AGENTS.md`, `.env.example`, `README.md`, 16 `docs/*.md` files)
@@ -25,10 +25,11 @@
   - [x] Security scan (`src/` verified free of `service_role`, `GEMINI_API_KEY`, private keys)
   - [x] `npm run lint` (0 errors, 0 warnings)
   - [x] `npm run typecheck` (`tsc --noEmit` 0 errors)
-  - [x] `npm test` (7 test files, 34/34 tests passed)
-  - [x] `npm run build` (`tsc -b && vite build` + PWA `NetworkOnly` exclusions)
-  - [ ] Live Playwright browser execution (blocked locally: `npx playwright install` browser binary not downloaded)
-  - [ ] Live Supabase cloud migration push, Edge Function deployment, & OpenSSL AES-256 wrapper test (`scripts/backup-db.{ps1,sh}` / `restore-db.{ps1,sh}`; pending user's Supabase project credentials & `openssl` CLI)
+  - [x] `npm test` (15 test files, 56/56 tests passed; see `docs/V2_TEST_REPORT.md`)
+  - [x] `npm run build` (`tsc -b && vite build`, 74 PWA precached entries)
+  - [x] Local Playwright Chromium E2E (`18/18` passing across Desktop, Tablet 768×1024, Mobile Pixel 5)
+  - [x] Docker PostgreSQL 15 (`0001`–`0014`, double-seed, SQL tests `01`–`07`, OpenSSL AES-256 backup/restore)
+  - [ ] Live Supabase cloud migration push & Edge Function deployment (pending user's Supabase project credentials)
 
 ## External Prerequisites Before Production Launch
 1. Create a free-tier Supabase project (`ap-south-1` Mumbai recommended), copy `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` into `.env.local` (and Cloudflare Pages env vars with `VITE_ENABLE_DEMO_MODE=false`).

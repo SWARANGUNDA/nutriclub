@@ -28,16 +28,18 @@ describe('P0 Navigation & Customer Dashboard Layout Boundaries', () => {
     );
 
     const nav = screen.getByRole('navigation', { name: /Primary navigation/i });
-    expect(nav).toHaveTextContent('Dashboard');
-    expect(nav).toHaveTextContent('AI Wellness');
-    expect(nav).toHaveTextContent('Products');
-    expect(nav).toHaveTextContent('Result Stories');
+    // V2 P11 Strict Customer Primary Navigation = EXACTLY 3 items: Progress | Reports | Attendance
+    const navLinks = nav.querySelectorAll('a');
+    expect(navLinks).toHaveLength(3);
+    expect(nav).toHaveTextContent('Progress');
+    expect(nav).toHaveTextContent('Reports');
+    expect(nav).toHaveTextContent('Attendance');
 
-    // Strictly forbidden primary nav items
-    expect(nav).not.toHaveTextContent('Attendance');
+    // Strictly excluded secondary items stay inside FAB/profile menu
     expect(nav).not.toHaveTextContent('Offers');
     expect(nav).not.toHaveTextContent('Challenges');
     expect(nav).not.toHaveTextContent('Settings');
+    expect(nav).not.toHaveTextContent('Products');
 
     // Strict 3 primary sections + carousel
     expect(screen.getByText(/1\. Progress Tracking/i)).toBeInTheDocument();

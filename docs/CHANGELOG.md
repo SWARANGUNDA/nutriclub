@@ -1,5 +1,19 @@
 # SVH 360 — Changelog
 
+## [2.2.0-v2-complete] — P7–P13 Full V2 Local Implementation & Verification (2026-12-22)
+### Added
+- **P7 Inventory & Financial Intelligence** (`0010_p7_inventory_financial_intelligence.sql`, `src/types/p7.ts`, `src/services/p7/p7Service.ts`, `src/features/intelligence/InventoryFinancialsPage.tsx`): Configurable recipes, atomic idempotent FEFO deduction RPC (`deduct_order_inventory_fefo` linked to `serving_orders.inventory_deducted`), suppliers, purchase orders, wastage logs, physical stock audits, daily cash register, deterministic break-even calculator & what-if monthly P&L simulator.
+- **P8 SVH Intelligence** (`src/features/intelligence/svhIntelligenceEngine.ts`, `SvhIntelligenceCard.tsx`): Deterministic EN/TE AI business assistant (explicitly refuses SQL injection / never generates unrestricted SQL), daily briefing, inactivity/renewal risk alerts, nutrition label comparison, and confirmation-gated voice command parser.
+- **P9 Customer Engagement** (`0011_p9_customer_engagement.sql`, `src/types/p9.ts`, `src/services/p9/p9Service.ts`, `src/features/engagement/EngagementHubPage.tsx`): Daily water/sleep/steps/meal diary tracker with idempotent daily points RPC (`log_habit_and_award_points`), attendance streaks, badges, loyalty tiers, gift cards, XSS-safe printable certificates (no body metrics disclosed), monthly & team challenges, polls, club events & feedback.
+- **P10 Communication & Marketing** (`0012_p10_communication_marketing.sql`, `src/types/p10.ts`, `src/services/p10/p10Service.ts`, `src/features/marketing/MarketingStudioPage.tsx`): Zero-cost assisted EN/TE/HI `wa.me` templates, browser notification opt-in preferences, campaign & reactivation intelligence, and approval-gated Marketing Studio drafts.
+- **P11 Premium UI/UX Redesign** (`src/providers/ThemeProvider.tsx`, `src/components/shared/CommandPalette.tsx`, `src/styles/index.css`, `src/components/layout/AppShell.tsx`): Animated mesh gradient backdrop (respecting reduced-motion), Light/Dark theme toggle, Large-Text accessibility mode, `Ctrl+K` Admin Command Palette, Customer Quick Actions FAB, and **exact 3-item Customer primary navigation (`Progress | Reports | Attendance`)**.
+- **P12 Commercial SaaS Expansion** (`0013_p12_commercial_saas.sql`, `src/services/p12/p12Service.ts`, `src/features/saas/CommercialSaasPage.tsx`): White-label brand theme editor, custom UPI payment QR, multi-branch rollups, integer-paise GST invoices, report templates, feature flags & bulk CSV import validator.
+- **P13 Advanced Integrations** (`0014_p13_advanced_integrations.sql`, `src/services/p13/bluetoothScaleAdapter.ts`, `src/services/p13/p13Service.ts`, `src/features/integrations/IntegrationsHubPage.tsx`): Honest Web Bluetooth smart-scale adapter status, interactive SVG body map, 10-item regional Indian food reference DB, family membership groups, coach-member private direct messaging, VEDA voice & Tally CSV export adapters, and honest adapter status registry.
+- **Tests**: Added unit suites `p7InventoryFinancials`, `p8SvhIntelligence`, `p9CustomerEngagement`, `p10CommunicationMarketing`, `p12CommercialSaas`, `p13AdvancedIntegrations` (**15 files, 56/56 passing**) and SQL suites `05_p7_fefo_and_recipes.sql`, `06_p9_p10_engagement_marketing.sql`, `07_p12_p13_saas_integrations.sql` (all 7 SQL suites passing on Docker PostgreSQL 15 across `0001`–`0014`).
+
+### Fixed
+- Added tenant-consistent composite FKs in `0010` and `0011`, fixed `Select` import in `MarketingStudioPage.tsx`, resolved `ThemeProvider.tsx` ESLint Fast Refresh warning, and fixed mobile (`393px`) header crowding & FAB/Toast overlap caught by Playwright E2E (**18/18 green**).
+
 ## [2.1.0-p6] — P6 Digital Wellness Passport (2026-12-22)
 ### Added
 - Incremental migration `0009_p6_wellness_passport.sql` (`measurement_definitions`, `report_exports`, `transformation_photos`, `appointments`, `trial_conversions`, atomic `convert_trial_to_monthly` RPC with RLS).

@@ -3,7 +3,7 @@
  * Security invariant: Never persist sensitive customer health information (PHI),
  * body reports, or confidential financial records in localStorage.
  */
-const ALLOWED_UI_KEYS = new Set(['svh360_lang', 'svh360_demo_user_id']);
+const ALLOWED_UI_KEYS = new Set(['svh360_lang', 'svh360_demo_user_id', 'svh360_theme', 'svh360_text_scale']);
 
 const FORBIDDEN_PHI_PATTERN = /(weight|bmi|fat|bmr|visceral|report|health|medical|income|margin)/i;
 

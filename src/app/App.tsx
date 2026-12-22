@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/providers/AuthProvider';
+import { ThemeProvider } from '@/providers/ThemeProvider';
 import { ToastProvider } from '@/components/shared/ToastProvider';
 import { AppShell } from '@/components/layout/AppShell';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
@@ -95,6 +96,21 @@ const SmartServePage = React.lazy(() =>
 const WellnessPassportPage = React.lazy(() =>
   import('@/features/passport/WellnessPassportPage').then((m) => ({ default: m.WellnessPassportPage })),
 );
+const InventoryFinancialsPage = React.lazy(() =>
+  import('@/features/intelligence/InventoryFinancialsPage').then((m) => ({ default: m.InventoryFinancialsPage })),
+);
+const EngagementHubPage = React.lazy(() =>
+  import('@/features/engagement/EngagementHubPage').then((m) => ({ default: m.EngagementHubPage })),
+);
+const MarketingStudioPage = React.lazy(() =>
+  import('@/features/marketing/MarketingStudioPage').then((m) => ({ default: m.MarketingStudioPage })),
+);
+const CommercialSaasPage = React.lazy(() =>
+  import('@/features/saas/CommercialSaasPage').then((m) => ({ default: m.CommercialSaasPage })),
+);
+const IntegrationsHubPage = React.lazy(() =>
+  import('@/features/integrations/IntegrationsHubPage').then((m) => ({ default: m.IntegrationsHubPage })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -117,12 +133,13 @@ function RouteFallback() {
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <QueryClientProvider client={queryClient}>
-        <ToastProvider>
-          <AuthProvider>
-            <BrowserRouter>
-              <React.Suspense fallback={<RouteFallback />}>
-                <Routes>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <ToastProvider>
+            <AuthProvider>
+              <BrowserRouter>
+                <React.Suspense fallback={<RouteFallback />}>
+                  <Routes>
                   {/* Public Routes */}
                   <Route element={<AppShell mode="public" />}>
                     <Route path="/" element={<PublicHomePage />} />
@@ -157,6 +174,8 @@ export function App() {
                       <Route path="/app/stories" element={<ResultStoriesPage />} />
                       <Route path="/app/smartserve" element={<SmartServePage />} />
                       <Route path="/app/passport" element={<WellnessPassportPage />} />
+                      <Route path="/app/engagement" element={<EngagementHubPage />} />
+                      <Route path="/app/integrations" element={<IntegrationsHubPage />} />
                     </Route>
                   </Route>
 
@@ -176,6 +195,11 @@ export function App() {
                       <Route path="/admin/community" element={<AdminCommunityPage />} />
                       <Route path="/admin/smartserve" element={<SmartServePage />} />
                       <Route path="/admin/passport" element={<WellnessPassportPage />} />
+                      <Route path="/admin/inventory-finance" element={<InventoryFinancialsPage />} />
+                      <Route path="/admin/engagement" element={<EngagementHubPage />} />
+                      <Route path="/admin/marketing" element={<MarketingStudioPage />} />
+                      <Route path="/admin/commercial-saas" element={<CommercialSaasPage />} />
+                      <Route path="/admin/integrations" element={<IntegrationsHubPage />} />
                     </Route>
                   </Route>
 
@@ -186,16 +210,18 @@ export function App() {
                       <Route path="/platform/clubs" element={<SuperAdminClubsPage />} />
                       <Route path="/platform/billing" element={<SuperAdminBillingPage />} />
                       <Route path="/platform/settings" element={<SuperAdminPlatformPage />} />
+                      <Route path="/platform/commercial-saas" element={<CommercialSaasPage />} />
                     </Route>
                   </Route>
 
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
-              </React.Suspense>
-            </BrowserRouter>
-          </AuthProvider>
-        </ToastProvider>
-      </QueryClientProvider>
+                </React.Suspense>
+              </BrowserRouter>
+            </AuthProvider>
+          </ToastProvider>
+        </QueryClientProvider>
+      </ThemeProvider>
     </MotionConfig>
   );
 }

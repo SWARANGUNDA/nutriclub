@@ -21,7 +21,13 @@
      - `0007_hardening_rls_composite_fks_and_rpcs.sql`
    - V2 Incremental Migrations:
      - `0008_p5_smartserve.sql` (Digital Wallet, Smart Attendance, Token & Preparation Queue, Action Centre)
-     - Subsequent migrations (`0009_*` onward) as released — see `docs/V2_DATABASE_CHANGES.md`.
+     - `0009_p6_wellness_passport.sql` (Measurement Definitions, PDF Exports, Consent-Gated Photo Vault, Appointments, Trial Conversion)
+     - `0010_p7_inventory_financial_intelligence.sql` (Recipes, FEFO Deductions, Suppliers, POs, Wastage, Stock Audits, Cash Registers)
+     - `0011_p9_customer_engagement.sql` (Habits, Points Ledger, Gift Cards, Polls, Events, Feedback)
+     - `0012_p10_communication_marketing.sql` (WhatsApp Templates, Notification Preferences, Marketing Drafts)
+     - `0013_p12_commercial_saas.sql` (White-Label Themes, Multi-Branches, SaaS Invoices, Feature Flags, Report Templates)
+     - `0014_p13_advanced_integrations.sql` (Family Groups, Direct Messages, Indian Food Reference DB, Integration Adapter Registry)
+     - See `docs/V2_DATABASE_CHANGES.md` for full ledger and SQL verification suites (`supabase/tests/01`–`07`).
 4. Deploy Edge Functions (`supabase functions deploy`):
    - `signed-storage-url` (set optional `ALLOWED_ORIGIN` secret to your Cloudflare Pages origin)
    - `export-user-data`

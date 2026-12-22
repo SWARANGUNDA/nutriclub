@@ -3,12 +3,15 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Activity,
   Award,
   Bell,
   BookOpen,
   Building2,
+  CalendarCheck2,
   ChevronDown,
   CreditCard,
+  FileText,
   Globe,
   HelpCircle,
   Home,
@@ -17,23 +20,31 @@ import {
   Leaf,
   LogOut,
   Menu,
+  Moon,
   Package,
+  Plug,
+  Search,
   Settings,
   ShieldCheck,
   Sparkles,
+  Sun,
   TrendingUp,
+  Type,
   User,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/providers/AuthProvider';
+import { useTheme } from '@/providers/ThemeProvider';
 import { p3Service } from '@/services/p3/p3Service';
 import { isDemoModeEnabled } from '@/lib/supabase';
 import { cn, formatShortDate } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { NetworkStatusBanner } from '@/components/shared/NetworkStatusBanner';
+import { CommandPalette } from '@/components/shared/CommandPalette';
 import type { AppLanguage, AppRole } from '@/types/domain';
 
 interface NavItem {
@@ -49,11 +60,11 @@ const ROLE_NAV_ITEMS: Record<AppRole, NavItem[]> = {
     { to: '/services', labelKey: 'nav.services', icon: Sparkles },
     { to: '/stories', labelKey: 'nav.stories', icon: BookOpen },
   ],
+  // V2 P11 Strict Customer Navigation: EXACTLY 3 primary items
   customer: [
-    { to: '/app/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
-    { to: '/app/ai-wellness', labelKey: 'nav.aiWellness', icon: Sparkles },
-    { to: '/app/products', labelKey: 'nav.products', icon: Package },
-    { to: '/app/stories', labelKey: 'nav.stories', icon: BookOpen },
+    { to: '/app/dashboard', labelKey: 'nav.progress', icon: Activity },
+    { to: '/app/passport', labelKey: 'nav.reports', icon: FileText },
+    { to: '/app/smartserve?tab=kiosk', labelKey: 'nav.attendance', icon: CalendarCheck2 },
   ],
   coach: [
     { to: '/app/dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
@@ -79,9 +90,12 @@ const ROLE_NAV_ITEMS: Record<AppRole, NavItem[]> = {
 export function AppShell({ mode }: { mode: 'public' | 'authenticated' }) {
   const { t, i18n } = useTranslation();
   const { session, signOut, switchContext, setLanguage } = useAuth();
+  const { theme, textScale, toggleTheme, toggleTextScale } = useTheme();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [paletteOpen, setPaletteOpen] = React.useState(false);
+  const [fabOpen, setFabOpen] = React.useState(false);
 
   const notificationsQuery = useQuery({
     queryKey: ['in-app-notifications', session?.user.id],
@@ -170,7 +184,43 @@ export function AppShell({ mode }: { mode: 'public' | 'authenticated' }) {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {(activeRole === 'club_admin' || activeRole === 'super_admin') ? (
+              <button
+                type="button"
+                aria-label="Open command palette"
+                onClick={() => setPaletteOpen(true)}
+                className="hidden h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-xs font-medium text-ink-muted hover:bg-brand-tint/40 hover:text-ink xl:inline-flex"
+              >
+                <Search className="h-3.5 w-3.5" />
+                <span>Quick Jump</span>
+                <kbd className="rounded border border-line px-1 text-[10px]">Ctrl+K</kbd>
+              </button>
+            ) : null}
+
+            <button
+              type="button"
+              aria-label="Toggle large text"
+              title={textScale === 'large' ? 'Switch to standard text' : 'Enable large text mode'}
+              onClick={toggleTextScale}
+              className={cn(
+                'hidden h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-ink-muted hover:bg-brand-tint/40 hover:text-ink sm:flex',
+                textScale === 'large' && 'border-brand-secondary bg-brand-tint text-brand-primary',
+              )}
+            >
+              <Type className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              aria-label="Toggle dark theme"
+              title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              onClick={toggleTheme}
+              className="hidden h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-ink-muted hover:bg-brand-tint/40 hover:text-ink sm:flex"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+
             {/* Language quick selector */}
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
@@ -352,10 +402,40 @@ export function AppShell({ mode }: { mode: 'public' | 'authenticated' }) {
                         {(session.activeRole === 'customer' || session.activeRole === 'coach') && (
                           <>
                             <DropdownMenu.Item
-                              onSelect={() => navigate('/app/dashboard#attendance')}
+                              onSelect={() => navigate('/app/smartserve?tab=wallet')}
                               className="cursor-pointer rounded-lg px-2.5 py-1.5 pl-8 text-sm text-ink outline-none hover:bg-brand-tint/40"
                             >
-                              {t('profileMenu.membership')}
+                              {t('profileMenu.membership')} &amp; Wallet
+                            </DropdownMenu.Item>
+                            <DropdownMenu.Item
+                              onSelect={() => navigate('/app/ai-wellness')}
+                              className="cursor-pointer rounded-lg px-2.5 py-1.5 pl-8 text-sm text-ink outline-none hover:bg-brand-tint/40"
+                            >
+                              {t('nav.aiWellness')}
+                            </DropdownMenu.Item>
+                            <DropdownMenu.Item
+                              onSelect={() => navigate('/app/products')}
+                              className="cursor-pointer rounded-lg px-2.5 py-1.5 pl-8 text-sm text-ink outline-none hover:bg-brand-tint/40"
+                            >
+                              {t('nav.products')}
+                            </DropdownMenu.Item>
+                            <DropdownMenu.Item
+                              onSelect={() => navigate('/app/stories')}
+                              className="cursor-pointer rounded-lg px-2.5 py-1.5 pl-8 text-sm text-ink outline-none hover:bg-brand-tint/40"
+                            >
+                              {t('nav.stories')}
+                            </DropdownMenu.Item>
+                            <DropdownMenu.Item
+                              onSelect={() => navigate('/app/engagement')}
+                              className="cursor-pointer rounded-lg px-2.5 py-1.5 pl-8 text-sm text-ink outline-none hover:bg-brand-tint/40"
+                            >
+                              Habits &amp; Rewards
+                            </DropdownMenu.Item>
+                            <DropdownMenu.Item
+                              onSelect={() => navigate('/app/integrations')}
+                              className="cursor-pointer rounded-lg px-2.5 py-1.5 pl-8 text-sm text-ink outline-none hover:bg-brand-tint/40"
+                            >
+                              Body Map &amp; Family
                             </DropdownMenu.Item>
                             <DropdownMenu.Item
                               onSelect={() => navigate('/account/payments')}
@@ -441,6 +521,16 @@ export function AppShell({ mode }: { mode: 'public' | 'authenticated' }) {
                   </NavLink>
                 );
               })}
+              <div className="mt-2 flex gap-2 border-t border-line pt-3 sm:hidden">
+                <Button variant="outline" size="sm" className="flex-1" onClick={toggleTextScale}>
+                  <Type className="h-3.5 w-3.5" />
+                  {textScale === 'large' ? 'Standard Text' : 'Large Text'}
+                </Button>
+                <Button variant="outline" size="sm" className="flex-1" onClick={toggleTheme}>
+                  {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+                  {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+                </Button>
+              </div>
               {mode === 'public' || !session ? (
                 <div className="mt-2 flex gap-2 border-t border-line pt-3">
                   <Button variant="outline" size="sm" className="flex-1" asChild>
@@ -460,9 +550,51 @@ export function AppShell({ mode }: { mode: 'public' | 'authenticated' }) {
         ) : null}
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-7xl px-4 py-6 pb-20 sm:px-6">
         <Outlet />
       </main>
+
+      {(activeRole === 'club_admin' || activeRole === 'super_admin') ? (
+        <CommandPalette role={activeRole} open={paletteOpen} onOpenChange={setPaletteOpen} />
+      ) : null}
+
+      {activeRole === 'customer' ? (
+        <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2">
+          {fabOpen ? (
+            <div className="flex w-56 flex-col gap-1 rounded-2xl border border-line bg-surface p-2 shadow-elevated">
+              {[
+                { label: 'AI Wellness & Plate Scan', to: '/app/ai-wellness', icon: Sparkles },
+                { label: 'Digital Wallet & Token', to: '/app/smartserve?tab=wallet', icon: Wallet },
+                { label: 'Habits, Points & Polls', to: '/app/engagement', icon: Award },
+                { label: 'Products Catalog', to: '/app/products', icon: Package },
+                { label: 'Result Stories', to: '/app/stories', icon: BookOpen },
+                { label: 'Body Map & Family', to: '/app/integrations', icon: Plug },
+              ].map((link) => {
+                const Icon = link.icon;
+                return (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    onClick={() => setFabOpen(false)}
+                    className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-ink hover:bg-brand-tint/50"
+                  >
+                    <Icon className="h-3.5 w-3.5 text-brand-secondary" />
+                    {link.label}
+                  </Link>
+                );
+              })}
+            </div>
+          ) : null}
+          <button
+            type="button"
+            aria-label="Quick member actions"
+            onClick={() => setFabOpen((o) => !o)}
+            className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-primary text-white shadow-elevated transition-transform hover:scale-105"
+          >
+            {fabOpen ? <X className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
