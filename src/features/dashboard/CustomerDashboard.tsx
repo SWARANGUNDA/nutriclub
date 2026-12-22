@@ -637,6 +637,9 @@ export function CustomerDashboard({
 
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" className="flex-1" asChild>
+                    <Link to="/app/passport">Passport &amp; PDF</Link>
+                  </Button>
+                  <Button size="sm" variant="outline" className="flex-1" asChild>
                     <Link to={`/app/ai-wellness?reportId=${latestReport.id}`}>AI Explanation</Link>
                   </Button>
                   {(reportsQuery.data?.length ?? 0) >= 2 ? (

@@ -39,7 +39,7 @@
 | **P5.2** | Smart Attendance (kiosk, morning/evening, guest, takeaway, offline sync & conflicts) | Completed and tested | `p5Service.ts`, Kiosk & Offline Sync tab, `0008` |
 | **P5.3** | Digital Token & Preparation Queue (deferred serving deduction, flavours, pre-arrival) | Completed and tested | `create_smartserve_order` + `advance_serving_order_status` RPCs |
 | **P5.4** | Daily Admin Action Centre (16 clickable KPI cards) | Completed and tested | `ClubAdminDashboard.tsx`, `get_admin_action_centre` RPC |
-| **P6** | CSV/Excel import, configurable metrics, trial auto-conversion, PDF (`en`/`te`), photo gallery, appointments | Partially implemented | Basic comparison & OCR exist; rest missing |
+| **P6** | CSV/Excel-CSV import, configurable metrics, trial auto-conversion, PDF (`en`/`te`/`hi`), photo gallery, appointments | Completed and tested | `0009_p6_wellness_passport.sql`, `p6Service.ts`, `WellnessPassportPage.tsx` (Note: Excel via CSV export avoids heavy un-audited XLSX binary deps) |
 | **P7** | Product recipes, ingredient deductions, barcode scan, FEFO, suppliers, POs, wastage, cash register, P&L, break-even, simulator | Partially implemented | Basic batches, sales, expenses exist; recipes/POs/BI missing |
 | **P8** | AI business assistant (`en`/`te`), daily briefing, retention/inactivity, label compare, food diary, voice data entry | Partially implemented | Basic wellness assistant & voice output exist; BI & voice entry missing |
 | **P9** | Habits, water, sleep, activity, meal diary, streaks, badges, points, wallet, loyalty, gift cards, polls, events, feedback | Missing | Basic challenges exist in P3; full P9 missing |

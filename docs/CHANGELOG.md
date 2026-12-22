@@ -1,5 +1,12 @@
 # SVH 360 — Changelog
 
+## [2.1.0-p6] — P6 Digital Wellness Passport (2026-12-22)
+### Added
+- Incremental migration `0009_p6_wellness_passport.sql` (`measurement_definitions`, `report_exports`, `transformation_photos`, `appointments`, `trial_conversions`, atomic `convert_trial_to_monthly` RPC with RLS).
+- `src/types/p6.ts`, `src/services/p6/p6Service.ts` (CSV/TSV measurement validator, branded `en`/`te`/`hi` printable PDF report generator with `SVH-VER-*` verification codes, consent-gated WebP transformation photo vault, appointments scheduler, trial conversion).
+- `src/features/passport/WellnessPassportPage.tsx` wired at `/app/passport` and `/admin/passport` + contextual link from `CustomerDashboard`.
+- Tests: `tests/unit/p6WellnessPassport.test.ts` (42/42 total), `supabase/tests/04_p6_wellness_passport.sql` verified on Docker PostgreSQL 15.
+
 ## [2.0.0-p5] — V2 Docs, P4.5 Stabilization & P5 SVH SmartServe (2026-12-22)
 ### Added
 - **V2 Documentation Suite**: `docs/V2_MASTER_PLAN.md`, `docs/V2_FEATURE_AUDIT.md`, `docs/V2_PROGRESS.md`, `docs/V2_TEST_REPORT.md`, `docs/V2_DATABASE_CHANGES.md`; updated `AGENTS.md` for V2 (`P4.5`–`P13`).

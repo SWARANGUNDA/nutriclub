@@ -92,6 +92,9 @@ const AccountSettingsPage = React.lazy(() =>
 const SmartServePage = React.lazy(() =>
   import('@/features/smartserve/SmartServePage').then((m) => ({ default: m.SmartServePage })),
 );
+const WellnessPassportPage = React.lazy(() =>
+  import('@/features/passport/WellnessPassportPage').then((m) => ({ default: m.WellnessPassportPage })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -153,6 +156,7 @@ export function App() {
                       <Route path="/app/products" element={<ProductsPage />} />
                       <Route path="/app/stories" element={<ResultStoriesPage />} />
                       <Route path="/app/smartserve" element={<SmartServePage />} />
+                      <Route path="/app/passport" element={<WellnessPassportPage />} />
                     </Route>
                   </Route>
 
@@ -171,6 +175,7 @@ export function App() {
                       <Route path="/admin/business" element={<ClubBusinessPage />} />
                       <Route path="/admin/community" element={<AdminCommunityPage />} />
                       <Route path="/admin/smartserve" element={<SmartServePage />} />
+                      <Route path="/admin/passport" element={<WellnessPassportPage />} />
                     </Route>
                   </Route>
 
