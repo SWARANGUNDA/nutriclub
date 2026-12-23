@@ -36,6 +36,7 @@ export function ClubAdminDashboard() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [upiRef, setUpiRef] = React.useState('');
+  const [simplifiedMode, setSimplifiedMode] = React.useState(false);
   const clubId = session?.activeClubId ?? '';
 
   const actionQuery = useQuery({
@@ -111,6 +112,15 @@ export function ClubAdminDashboard() {
             </Link>
           </Button>
           <Button variant="outline" size="sm" asChild>
+            <Link to="/admin/container-inventory">Empty Container</Link>
+          </Button>
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/admin/v2-business">V2 Rewards &amp; Dues</Link>
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setSimplifiedMode((m) => !m)}>
+            {simplifiedMode ? 'Full Dashboard' : 'Simple Daily Mode'}
+          </Button>
+          <Button variant="outline" size="sm" asChild>
             <Link to="/admin/inventory-finance">Inventory &amp; BI</Link>
           </Button>
           <Button variant="outline" size="sm" asChild>
@@ -128,30 +138,63 @@ export function ClubAdminDashboard() {
         </div>
       </div>
 
-      {/* 16 Interactive Action Centre Cards */}
+      {/* 9 Quick Actions */}
+      <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-white p-3 text-xs shadow-sm">
+        {[
+          { label: 'Register Customer', to: '/admin/management?tab=customers' },
+          { label: 'Record Attendance', to: '/admin/smartserve?tab=kiosk' },
+          { label: 'Generate Token', to: '/admin/smartserve?tab=queue' },
+          { label: 'Record Payment', to: '/admin/v2-business' },
+          { label: 'Add Body Analysis', to: '/admin/management?tab=reports' },
+          { label: 'Add Product Stock', to: '/admin/container-inventory' },
+          { label: 'Record Retail Sale', to: '/admin/container-inventory' },
+          { label: 'Add Expense', to: '/admin/v2-business' },
+          { label: 'Daily Closing', to: '/admin/inventory-finance' },
+        ].map((qa) => (
+          <Link key={qa.label} to={qa.to} className="rounded-full border border-[#CBE2D6] bg-[#EEF9F3] px-3 py-1.5 font-medium text-brand-primary hover:bg-[#D7F2E2]">
+            {qa.label}
+          </Link>
+        ))}
+      </div>
+
+      {/* Reorganized 4-Section Action Centre (A–D) */}
       {actionQuery.isError ? (
         <div role="alert" className="rounded-xl border border-[#F5C2C7] bg-[#FFF5F5] px-4 py-3 text-sm text-semantic-error">
           Unable to load live Action Centre metrics: {actionQuery.error instanceof Error ? actionQuery.error.message : 'Check network connection.'}
         </div>
       ) : null}
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        {actionCards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <Link key={card.label} to={card.to} className="group focus-visible:outline-none">
-              <Card className={`h-full transition-all group-hover:-translate-y-0.5 group-hover:shadow-elevated ${card.bg}`}>
-                <CardHeader className="pb-3">
-                  <CardDescription className="flex items-center justify-between text-xs font-medium text-ink">
-                    <span>{card.label}</span>
-                    <Icon className={`h-4 w-4 ${card.tint}`} />
-                  </CardDescription>
-                  <CardTitle className="tabular-nums text-2xl text-ink">{card.value}</CardTitle>
-                </CardHeader>
-              </Card>
-            </Link>
-          );
-        })}
-      </div>
+      {([
+        { key: 'A', title: "Section A — Today's Operations", indices: [0, 8, 13, 14] },
+        { key: 'B', title: 'Section B — Action Required', indices: [1, 4, 5, 6, 7, 9, 10, 11, 12] },
+        ...(simplifiedMode
+          ? []
+          : [
+              { key: 'C', title: 'Section C — Business Performance', indices: [2, 15] },
+              { key: 'D', title: 'Section D — Coach & Trial Performance', indices: [3] },
+            ]),
+      ]).map((section) => (
+        <div key={section.key} className="space-y-2.5">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-ink-muted">{section.title}</h2>
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+            {section.indices.map((idx) => actionCards[idx]!).filter(Boolean).map((card) => {
+              const Icon = card.icon;
+              return (
+                <Link key={card.label} to={card.to} className="group focus-visible:outline-none">
+                  <Card className={`h-full transition-all group-hover:-translate-y-0.5 group-hover:shadow-elevated ${card.bg}`}>
+                    <CardHeader className="pb-3">
+                      <CardDescription className="flex items-center justify-between text-xs font-medium text-ink">
+                        <span>{card.label}</span>
+                        <Icon className={`h-4 w-4 ${card.tint}`} />
+                      </CardDescription>
+                      <CardTitle className="tabular-nums text-2xl text-ink">{card.value}</CardTitle>
+                    </CardHeader>
+                  </Card>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      ))}
 
       <SvhIntelligenceCard />
 

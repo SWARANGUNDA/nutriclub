@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Calendar, ChevronLeft, ChevronRight, Sparkles, Trophy, Users } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
 import { p3Service } from '@/services/p3/p3Service';
+import { p5Service } from '@/services/p5/p5Service';
 import { formatShortDate } from '@/lib/utils';
 import { useToast } from '@/components/shared/ToastProvider';
 
@@ -40,22 +41,44 @@ export function PromotionalCarousel() {
     enabled: Boolean(clubId),
   });
 
+  const walletsQuery = useQuery({
+    queryKey: ['p5-carousel-eligibility', clubId, session?.user.id],
+    queryFn: () => p5Service.listWallets(clubId, session!.user.id, session!.activeRole),
+    enabled: Boolean(clubId && session?.activeRole === 'customer'),
+  });
+
+  // V2.15: Hide new-customer-only ₹1,000 trial offers from active monthly members
+  const hasActiveMonthly = React.useMemo(
+    () =>
+      (walletsQuery.data ?? []).some(
+        (w) => w.status === 'active' && !/trial/i.test(w.planName) && w.f1Remaining >= 0,
+      ),
+    [walletsQuery.data],
+  );
+
   const slides: CarouselSlide[] = React.useMemo(() => {
     if (!campaignsQuery.data) return [];
-    const offerSlides: CarouselSlide[] = campaignsQuery.data.offers.map((o) => {
-      const split = splitTitlePrice(o.title);
-      return {
-        id: o.id,
-        kind: 'offer',
-        badge: o.accentLabel,
-        title: split.main,
-        highlight: split.price,
-        description: o.description,
-        validUntil: `Valid until ${formatShortDate(o.endDate)}`,
-        eligibility: o.eligibility,
-        imageUrl: '/images/hero-wellness.jpg',
-      };
-    });
+    const offerSlides: CarouselSlide[] = campaignsQuery.data.offers
+      .filter((o) => {
+        if (hasActiveMonthly && /trial|new guest|first-time/i.test(`${o.title} ${o.eligibility}`)) {
+          return false;
+        }
+        return true;
+      })
+      .map((o) => {
+        const split = splitTitlePrice(o.title);
+        return {
+          id: o.id,
+          kind: 'offer',
+          badge: o.accentLabel,
+          title: split.main,
+          highlight: split.price,
+          description: o.description,
+          validUntil: `Valid until ${formatShortDate(o.endDate)}`,
+          eligibility: o.eligibility,
+          imageUrl: '/images/hero-wellness.jpg',
+        };
+      });
     const challengeSlides: CarouselSlide[] = campaignsQuery.data.challenges.map((c) => ({
       id: c.id,
       kind: 'challenge',
@@ -67,7 +90,7 @@ export function PromotionalCarousel() {
       imageUrl: '/images/carousel-plate.jpg',
     }));
     return [...offerSlides, ...challengeSlides];
-  }, [campaignsQuery.data]);
+  }, [campaignsQuery.data, hasActiveMonthly]);
 
   const activateOfferMutation = useMutation({
     mutationFn: (offerId: string) => p3Service.activateOffer(clubId, offerId, session!.user.id),

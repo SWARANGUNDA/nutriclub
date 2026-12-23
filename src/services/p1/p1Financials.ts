@@ -173,12 +173,11 @@ export const p1Financials = {
     };
     store.sales.unshift(sale);
 
-    if (customer?.assignedCoachId && sale.verificationStatus === 'verified') {
+    // V2.1 Rule: Automatic 5% membership commission accrual is permanently disabled for new transactions.
+    // Historical commission rows remain preserved for audit; coach incentives use the V2.7 Milestone Reward Engine.
+    if (input.saleType === 'product' && customer?.assignedCoachId && sale.verificationStatus === 'verified') {
       const rule = store.commissionRules.find(
-        (r) =>
-          r.clubId === clubId &&
-          r.isActive &&
-          r.appliesTo === (input.saleType === 'membership' ? 'membership_sale' : 'product_sale'),
+        (r) => r.clubId === clubId && r.isActive && r.appliesTo === 'product_sale',
       );
       const coach = store.coaches.find((co) => co.id === customer.assignedCoachId && co.clubId === clubId);
       if (rule && coach) {

@@ -39,3 +39,7 @@ supabase/.branches/
 supabase/.temp/
 backups/*.sql
 backups/*.enc
+
+# Local third-party reference PDFs (imported into productMasterData.ts & 0019 migration)
+product specification.pdf
+vritilife.pdf

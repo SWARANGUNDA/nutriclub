@@ -1,9 +1,12 @@
 import * as React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarCheck2, CheckCircle2, ClipboardList, Network, Plus, ShieldAlert, Users, Wallet, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Award, CalendarCheck2, CheckCircle2, ClipboardList, Network, Plus, ShieldAlert, Users, Wallet, X } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
 import { p1Service } from '@/services/p1/p1Service';
 import { p4Service } from '@/services/p4/p4Service';
+import { getIstMonthString, v2BusinessService } from '@/services/v2/v2BusinessService';
+import { V2AiChatPanel } from '@/features/v2/V2AiChatPanel';
 import { formatPaiseToInr, formatShortDate } from '@/lib/utils';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -138,6 +141,9 @@ export function CoachNetworkPage() {
 
   const myCoach = coachesQuery.data?.find((c) => c.userId === session.user.id);
   const downlineCoaches = (coachesQuery.data ?? []).filter((c) => c.uplineCoachId === myCoach?.id);
+  const rewardSummary = myCoach
+    ? v2BusinessService.getCoachRewardSummary(clubId, myCoach.id, getIstMonthString())
+    : null;
 
   if (entitlementQuery.data && !entitlementQuery.data.entitlements.coachManagement) {
     return (
@@ -155,9 +161,49 @@ export function CoachNetworkPage() {
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">My Coach Network</h1>
+          <p className="text-sm text-ink-muted">Coach Mode — assigned customers, monthly reward milestones &amp; follow-ups (club profits/costs stay hidden).</p>
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" asChild>
+            <Link to="/app/dashboard">Switch to Personal Mode</Link>
+          </Button>
+          <Button size="sm">Coach Mode Active</Button>
+        </div>
+      </div>
+
+      {rewardSummary ? (
+        <Card className="border-[#D4EDE0] bg-[#EEF9F3]">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-base text-brand-primary">
+              <Award className="h-4 w-4" />
+              Monthly Reward Milestone Progress ({rewardSummary.periodMonth}, Asia/Kolkata)
+            </CardTitle>
+            <CardDescription>
+              Highest milestone only (non-stacking) • Resets monthly while lifetime unique customers keep accumulating.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2 text-xs">
+            <div className="grid gap-3 sm:grid-cols-4">
+              <div><span className="text-ink-muted">Monthly Qualified</span><p className="text-lg font-bold">{rewardSummary.monthlyQualified}</p></div>
+              <div><span className="text-ink-muted">Current Milestone</span><p className="text-lg font-bold">{rewardSummary.currentMilestone?.milestoneCount ?? '—'}</p></div>
+              <div><span className="text-ink-muted">Remaining to Next ({rewardSummary.nextMilestone?.milestoneCount ?? 'Max'})</span><p className="text-lg font-bold">{rewardSummary.customersRemaining}</p></div>
+              <div><span className="text-ink-muted">Lifetime Customers</span><p className="text-lg font-bold">{rewardSummary.lifetimeQualified}</p></div>
+            </div>
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-white">
+              <div className="h-full bg-brand-secondary transition-all" style={{ width: `${rewardSummary.progressPct}%` }} />
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <V2AiChatPanel mode="coach" />
+
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">My Coach Network</h1>
-        <p className="text-sm text-ink-muted">
+        <h2 className="sr-only">Assigned Network Details</h2>
+        <p className="hidden text-sm text-ink-muted">
           Assigned customers, consented health progress, follow-up reminders, downline, and genuine earnings.
         </p>
       </div>

@@ -65,5 +65,42 @@
     "cancel": "रद्द करें",
     "confirm": "पुष्टि करें",
     "language": "भाषा"
+  },
+  "v2": {
+    "ownerSections": {
+      "todayOps": "आज के संचालन",
+      "actionRequired": "कार्रवाई आवश्यक",
+      "businessPerf": "व्यवसाय प्रदर्शन",
+      "coachPerf": "कोच प्रदर्शन",
+      "simpleMode": "सरल दैनिक मोड"
+    },
+    "plans": {
+      "dailyCombo": "दैनिक कॉम्बो (₹250 — 1 शेक + 1 अफ़्रेश)",
+      "trial": "4-दिवसीय ट्रायल (₹1,000)",
+      "monthly": "मासिक सदस्यता (₹6,500)"
+    },
+    "coach": {
+      "personalMode": "व्यक्तिगत मोड",
+      "coachMode": "कोच मोड",
+      "monthlyQualified": "मासिक पात्र नए सदस्य",
+      "lifetimeCustomers": "आजीवन सदस्य",
+      "nextMilestone": "अगला लक्ष्य"
+    },
+    "ai": {
+      "ephemeralNotice": "केवल सत्र मेमोरी — रिफ्रेश, लॉगआउट या भूमिका बदलने पर स्वतः साफ़ हो जाती है।",
+      "endSession": "सत्र समाप्त कर साफ़ करें",
+      "noSubscriptions": "कोई AI सदस्यता शुल्क नहीं — AI रुकने पर भी मुख्य सेवाएँ चालू रहेंगी।"
+    },
+    "finance": {
+      "inventoryAsset": "इन्वेंटरी संपत्ति मूल्य",
+      "retailGrossProfit": "खुदरा सकल लाभ",
+      "operatingProfit": "संचालन लाभ",
+      "duesPending": "बकाया ग्राहक राशि"
+    },
+    "states": {
+      "empty": "अभी कोई रिकॉर्ड नहीं मिला।",
+      "error": "डेटा लोड नहीं हो सका। कृपया पुनः प्रयास करें।",
+      "saved": "परिवर्तन सुरक्षित रूप से सहेजे गए।"
+    }
   }
 }

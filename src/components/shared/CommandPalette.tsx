@@ -29,6 +29,8 @@ interface PaletteAction {
 
 const PALETTE_ACTIONS: PaletteAction[] = [
   { id: 'adm-home', label: 'Daily Admin Action Centre', group: 'Operations', to: '/admin/dashboard', icon: LayoutDashboard, roles: ['club_admin'] },
+  { id: 'adm-v21-inv', label: 'Empty Container Inventory & Business Overview (V2.1)', group: 'V2.1 Inventory', to: '/admin/container-inventory', icon: BarChart3, roles: ['club_admin'] },
+  { id: 'adm-v2-biz', label: 'V2 Business Console (Dues, Rewards, Hierarchy, Retail, Finance)', group: 'V2 Suite', to: '/admin/v2-business', icon: Award, roles: ['club_admin'] },
   { id: 'adm-smartserve', label: 'SVH SmartServe Queue & Kiosk', group: 'Operations', to: '/admin/smartserve?tab=queue', icon: Ticket, roles: ['club_admin'] },
   { id: 'adm-passport', label: 'Digital Wellness Passport & Exports', group: 'Wellness', to: '/admin/passport', icon: Activity, roles: ['club_admin'] },
   { id: 'adm-inv-bi', label: 'Inventory, Recipes, Cash & Break-Even BI', group: 'Finance', to: '/admin/inventory-finance', icon: BarChart3, roles: ['club_admin'] },

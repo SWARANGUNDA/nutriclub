@@ -47,7 +47,7 @@ export interface MembershipPlan {
   id: string;
   clubId: string;
   name: string;
-  planType: 'trial' | 'monthly' | 'custom';
+  planType: 'trial' | 'monthly' | 'daily_combo' | 'custom';
   pricePaise: number;
   durationDays: number;
   f1Servings: number;

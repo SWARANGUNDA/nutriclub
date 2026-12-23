@@ -85,7 +85,9 @@ export function InventoryFinancialsPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-ink">Inventory &amp; Financial Intelligence</h1>
         <p className="text-sm text-ink-muted">
-          Recipe costing, FEFO reorder forecasting, suppliers, POs, wastage, daily cash register, break-even &amp; what-if P&amp;L.
+          <strong>Note (V2.1):</strong> Scoop/recipe-based deductions are superseded by{' '}
+          <a href="/admin/container-inventory" className="font-semibold text-brand-primary underline">Container-Completion Inventory</a>.
+          Legacy breakeven &amp; daily cash register tools remain available below.
         </p>
       </div>
 

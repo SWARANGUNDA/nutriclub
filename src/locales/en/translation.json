@@ -65,5 +65,42 @@
     "cancel": "Cancel",
     "confirm": "Confirm",
     "language": "Language"
+  },
+  "v2": {
+    "ownerSections": {
+      "todayOps": "Today's Operations",
+      "actionRequired": "Action Required",
+      "businessPerf": "Business Performance",
+      "coachPerf": "Coach Performance",
+      "simpleMode": "Simple Daily Mode"
+    },
+    "plans": {
+      "dailyCombo": "Daily Combo (₹250 — 1 Shake + 1 Afresh)",
+      "trial": "4-Day Trial (₹1,000)",
+      "monthly": "Monthly Membership (₹6,500)"
+    },
+    "coach": {
+      "personalMode": "Personal Mode",
+      "coachMode": "Coach Mode",
+      "monthlyQualified": "Monthly Qualified Customers",
+      "lifetimeCustomers": "Lifetime Customers",
+      "nextMilestone": "Next Milestone"
+    },
+    "ai": {
+      "ephemeralNotice": "Session-only memory — clears automatically on refresh, logout, or role switch.",
+      "endSession": "End & Clear Session",
+      "noSubscriptions": "No AI subscription fees — core features remain available even if AI is paused."
+    },
+    "finance": {
+      "inventoryAsset": "Inventory Asset Value",
+      "retailGrossProfit": "Retail Gross Profit",
+      "operatingProfit": "Operating Profit",
+      "duesPending": "Outstanding Customer Dues"
+    },
+    "states": {
+      "empty": "No records found yet.",
+      "error": "Unable to load data. Please retry.",
+      "saved": "Changes saved securely."
+    }
   }
 }

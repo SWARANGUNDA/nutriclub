@@ -117,6 +117,18 @@ export function createInitialP1Store(): P1SyntheticStore {
 
   const membershipPlans: MembershipPlan[] = [
     {
+      id: 'plan-a-daily-combo',
+      clubId: CLUB_A_ID,
+      name: 'Daily Nutrition Combo (1 Shake + 1 Afresh)',
+      planType: 'daily_combo',
+      pricePaise: 25000, // ₹250 default configurable
+      durationDays: 1,
+      f1Servings: 1,
+      afreshServings: 1,
+      allowCarryForward: false,
+      isActive: true,
+    },
+    {
       id: 'plan-a-trial',
       clubId: CLUB_A_ID,
       name: '4-Day Nutrition Trial',
@@ -511,14 +523,16 @@ export function createInitialP1Store(): P1SyntheticStore {
     },
   ];
 
+  // V2.1: Legacy automatic 5% membership commission rule disabled for new transactions.
+  // Historical commission record `com-a-1` is preserved strictly for audit transparency.
   const commissionRules: CommissionRule[] = [
     {
       id: 'cr-a-1',
       clubId: CLUB_A_ID,
-      name: 'Genuine Membership Sale Commission (Configurable)',
+      name: 'Legacy Membership Commission (Disabled in V2 — Replaced by Milestone Rewards)',
       appliesTo: 'membership_sale',
-      rateBps: 500, // 5.00% example configurable policy
-      isActive: true,
+      rateBps: 0,
+      isActive: false,
     },
   ];
 

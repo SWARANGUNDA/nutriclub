@@ -113,6 +113,12 @@ const CommercialSaasPage = React.lazy(() =>
 const IntegrationsHubPage = React.lazy(() =>
   import('@/features/integrations/IntegrationsHubPage').then((m) => ({ default: m.IntegrationsHubPage })),
 );
+const V2BusinessHubPage = React.lazy(() =>
+  import('@/features/v2/V2BusinessHubPage').then((m) => ({ default: m.V2BusinessHubPage })),
+);
+const ContainerInventoryHubPage = React.lazy(() =>
+  import('@/features/v21/ContainerInventoryHubPage').then((m) => ({ default: m.ContainerInventoryHubPage })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -219,6 +225,8 @@ export function App() {
                       <Route path="/admin/marketing" element={<MarketingStudioPage />} />
                       <Route path="/admin/commercial-saas" element={<CommercialSaasPage />} />
                       <Route path="/admin/integrations" element={<IntegrationsHubPage />} />
+                      <Route path="/admin/v2-business" element={<V2BusinessHubPage />} />
+                      <Route path="/admin/container-inventory" element={<ContainerInventoryHubPage />} />
                     </Route>
                   </Route>
 

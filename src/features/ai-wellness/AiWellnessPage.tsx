@@ -43,6 +43,7 @@ import {
   listAiAssessments,
   persistAiAssessment,
 } from '@/features/ai-wellness/providers/aiProvider';
+import { V2AiChatPanel } from '@/features/v2/V2AiChatPanel';
 import { isSpeechSupported, speakWellnessText, stopSpeaking } from '@/features/ai-wellness/engine/voiceOutput';
 import { MANDATORY_BIA_DISCLOSURE } from '@/features/ai-wellness/engine/safetyGuardrails';
 import { formatShortDate } from '@/lib/utils';
@@ -895,6 +896,9 @@ export function AiWellnessPage() {
 
         {/* TAB 5: Verified Knowledge Base & Safety-Guarded Assistant */}
         <Tabs.Content value="assistant" className="grid gap-6 lg:grid-cols-2">
+          <div className="lg:col-span-2">
+            <V2AiChatPanel mode="customer" />
+          </div>
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">

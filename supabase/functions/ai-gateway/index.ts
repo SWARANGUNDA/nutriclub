@@ -41,7 +41,11 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: corsHeaders });
     }
 
-    const { clubId, prompt } = (await req.json()) as { clubId: string; prompt: string };
+    const { clubId, prompt, featureType = 'customer_ai' } = (await req.json()) as {
+      clubId: string;
+      prompt: string;
+      featureType?: 'customer_ai' | 'coach_ai' | 'owner_progress_report' | 'food_scanner';
+    };
     if (!clubId || typeof prompt !== 'string' || prompt.trim().length < 2 || prompt.length > 1500) {
       return new Response(JSON.stringify({ error: 'Invalid clubId or prompt length (2–1500 chars)' }), {
         status: 400,
@@ -60,7 +64,7 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ error: 'AI processing consent not granted' }), { status: 403, headers: corsHeaders });
     }
 
-    // 2. Safety block before leaving server
+    // 2. Safety block before leaving server (zero prompt logging!)
     if (PROHIBITED_INPUT_RE.test(prompt)) {
       return new Response(
         JSON.stringify({
@@ -72,16 +76,19 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // 3. Monthly SaaS quota / rate limiting check
-    const [{ data: usageCount }, { data: subRow }] = await Promise.all([
-      userClient.rpc('get_club_ai_usage_month', { p_club_id: clubId }),
-      userClient.from('saas_subscriptions').select('saas_plans(ai_monthly_limit)').eq('club_id', clubId).maybeSingle(),
-    ]);
-    const monthlyLimit =
-      (subRow?.saas_plans as unknown as { ai_monthly_limit?: number } | null)?.ai_monthly_limit ?? 100;
-    if (Number(usageCount ?? 0) >= monthlyLimit) {
+    // 3. Minimal counter-only usage control (no AI subscriptions, no chat history stored!)
+    const periodKey = new Date().toISOString().slice(0, featureType === 'food_scanner' ? 7 : 10);
+    const { data: quotaRows } = await userClient.rpc('check_and_increment_ai_usage', {
+      p_club_id: clubId,
+      p_feature_type: featureType,
+      p_period_key: periodKey,
+      p_success: true,
+      p_approx_tokens: 0,
+    });
+    const quota = Array.isArray(quotaRows) ? quotaRows[0] : quotaRows;
+    if (quota && !quota.allowed) {
       return new Response(
-        JSON.stringify({ error: 'Monthly club AI usage quota reached. Local deterministic mode remains available.' }),
+        JSON.stringify({ error: 'AI usage limit reached or temporarily paused by club administrator.' }),
         { status: 429, headers: corsHeaders },
       );
     }
@@ -105,7 +112,7 @@ Deno.serve(async (req: Request) => {
             {
               parts: [
                 {
-                  text: `You are a cautious SVH 360 wellness assistant. Never diagnose diseases, prescribe/stop medication, claim supplements cure illness, or guarantee weight loss. Answer briefly without echoing personal data: ${sanitizedPrompt}`,
+                  text: `You are a cautious SVH 360 ${featureType === 'coach_ai' ? 'coach' : 'customer'} assistant. Respond naturally in the user's language (Telugu, English, Tenglish, or Hindi). Never diagnose diseases, prescribe/stop medication, claim supplements cure illness, or guarantee weight loss. Do not store or echo personal data: ${sanitizedPrompt}`,
                 },
               ],
             },
@@ -130,15 +137,8 @@ Deno.serve(async (req: Request) => {
     const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text ?? 'No response generated.';
     const safeText = rawText.replace(UNSAFE_OUTPUT_RE, '[consult a doctor]');
 
-    await userClient.from('ai_usage').insert({
-      club_id: clubId,
-      user_id: authData.user.id,
-      provider: 'gemini_edge',
-      feature: 'assistant',
-      tokens_estimated: Math.ceil(safeText.length / 4),
-    });
-
-    return new Response(JSON.stringify({ provider: 'gemini_edge', text: safeText }), {
+    // Minimal operational response only — zero prompt/response content persisted!
+    return new Response(JSON.stringify({ provider: 'gemini_edge', ephemeral: true, text: safeText }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (err) {
